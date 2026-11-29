@@ -2379,7 +2379,7 @@ whose Plan line differs from the PR body's current line.
 <a id="first-use-play-spec-incomplete"></a>
 ### `gstack-first-use start: ... (FIRST_USE_PLAY_SPEC_INCOMPLETE)`
 
-**Meaning.** The play spec JSON misses one of the ten parts every ask to play or try a build carries (links, device and setup with its `target`, what it is, how to start with its numbered `steps`, controls, how long, what we want to learn, how to report back, known quirks, reply word), or a step writes on the owner's real setup with no `approved_write` naming his approval. The line names each missing part and field. Exit 3. **Fix.** Fill them in ([first-use-check.md](first-use-check.md#play-spec)); "none" is a fine value for known quirks and for a step's writes. Run a step that writes on a realistic copy, or get the owner's lettered approval for that write first.
+**Meaning.** The play spec JSON misses one of the ten parts every ask to play or try a build carries (links, device and setup with its `target`, what it is, how to start with its numbered `steps`, controls, how long, what we want to learn, how to report back, known quirks, reply word), or a step writes on the owner's real setup with no `approved_write` naming his approval, or a web build's `full_house` is missing, malformed, or names a state or waiver file that can't be read or parsed (paths are relative to the play spec). The line names each missing part and field. Exit 3. **Fix.** Fill them in ([first-use-check.md](first-use-check.md#play-spec)); "none" is a fine value for known quirks and for a step's writes. Run a step that writes on a realistic copy, or get the owner's lettered approval for that write first.
 
 <a id="first-use-same-family"></a>
 ### `gstack-first-use start|record|predict: ... (FIRST_USE_SAME_FAMILY)`
@@ -2399,7 +2399,7 @@ whose Plan line differs from the PR body's current line.
 <a id="first-use-refused"></a>
 ### `gstack-first-use check|message: ... (FIRST_USE_REFUSED)`
 
-**Meaning.** The build has not cleared its first-use check, so `message` prints no try-it message and `check` prints no `FIRST_USE: pass` line. The detail lists every reason: `build_mismatch`, `source_changed` (the day-one rows or the owner's quotes changed), `source_missing`, `try_text_changed`, `step_<n>_not_played`, `step_<n>_broken`, `step_<n>_wrong`, `step_<n>_needs_lookup` (the step asks the owner for something an agent could look up or do), `step_<n>_thin` (only for a day-one action, which comes from the owner's words), `step_<n>_evidence_stale`, `link_unchecked`, `link_down`, `link_stale` (over 15 minutes old), `no_predicted_score`, `record_unreadable`. Exit 3. **Fix.** Fix the build or the step and replay it, rerun `links` right before sending, or start a new run for a new build, changed day-one rows or changed quotes.
+**Meaning.** The build has not cleared its first-use check, so `message` prints no try-it message and `check` prints no `FIRST_USE: pass` line. The detail lists every reason: `build_mismatch`, `source_changed` (the day-one rows or the owner's quotes changed), `source_missing`, `try_text_changed`, `step_<n>_not_played`, `step_<n>_broken`, `step_<n>_wrong`, `step_<n>_needs_lookup` (the step asks the owner for something an agent could look up or do), `step_<n>_thin` (only for a day-one action, which comes from the owner's words), `step_<n>_evidence_stale`, `link_unchecked`, `link_down`, `link_stale` (over 15 minutes old), `no_predicted_score`, `record_unreadable`, and for a play spec with crowded screens `full_house_unchecked` (no layout receipt for this build and these frozen state and waiver files), `full_house_open` (cut-off or overlapping text at the declared limits) and `full_house_incomplete` (a state or viewport wasn't measured; the reason names its app-profile code). Exit 3. **Fix.** Fix the build or the step and replay it, rerun `links` right before sending, run `gstack-first-use layout --run <dir>` after fixing a crowded screen, or start a new run for a new build, changed day-one rows or changed quotes.
 
 ## /gstack-ship token budget and fresh-context handoffs (gstack-ship-budget)
 
@@ -2425,7 +2425,9 @@ owner's call: run the printed `RECOVER:` line; its resume needs
 ### `gstack-ship-budget: ... (BUDGET_READING_MISSING)`
 
 **Meaning.** The run's meter is the agent's own Capy jam counter, a cap is set, and the command got no
-`--reading`. Exit 2. No gstack binary can call Capy's API, so the agent reads it.
+`--reading`. Exit 2. No gstack binary can call Capy's API, so the agent reads it. `resume --meter capy`
+that moves a run onto the Capy counter from another meter refuses the same way, cap or not, because without the
+new epoch's baseline the thread's whole counter would count as the run's use (GST-4109).
 
 **Fix.** In the execute program that runs the command, read
 `(await tools.thread.get({ thread_id: "<your own jam id>" })).cost.tokens` and pass it as `--reading <n>`.
@@ -3201,6 +3203,16 @@ exact tokens it finds in these positions:
   check accept it too, not only `gstack-post`. A national number written
   without its `+` right after a run word reads as a run id there; that is the
   accepted residual of the ruling that a run id is not a phone number;
+- an 11-digit id that is the whole value of a key or assignment named by a
+  camelCase run identifier (`runId: <id>`, `RunGithubID: <id>`,
+  `workflowRunID = <id>`, `lastRun := <id>`), or an argument of a call whose
+  name ends in `Run` plus `Id`, `Detection`, `Status`, `Result`, `Attempt`,
+  `Log`, `Job` or `Artifact` after only plain identifier arguments
+  (`resolveRunDetection(t, db, d, <id>, ...)`). The scanner itself exempts it
+  (`isCiRunIdentifier`). A plain `"run": <n>` key, `runner` or `brunId`, an
+  id with more text after it in the same value, and any line with a phone word
+  (`phone`, `tel`, `mobile`, `cell`, `contact`, `call`, …) within 80
+  characters of the id still report (#4861);
 - every 11-digit id chained after an allowlisted one through `, `, ` and `,
   ` & `, ` or ` or ` / `, optionally with a `(#1234)` between
   (`screen 40269992077 (#3434) and 40275443393 (#3453)`);
@@ -4027,9 +4039,24 @@ It also refuses a body that names a raw security finding fingerprint, such as
 and `gstack-post` refuses to send such text, exit 1: a PR body and every GitHub
 post are public, so a security finding appears only in the redacted form gstack
 renders ([security findings stay private](ship-policy.md#security-findings-stay-private)).
+<a id="receipt-public-repo"></a>
+On a repository `gh` does not report private (public, or visibility it cannot
+read), write also refuses, writing nothing, when the receipt or the body's
+```` ```gstack-receipt-runs ```` block (earlier runs, stop records and abandon
+entries, with their who and why) holds a home folder path (`/home/<user>/`,
+`/Users/<user>/`, `/root/`, `C:\Users\`) or a Capy thread or message id
+(`jam_…`, `icm_…`, `iev_…`, or a relay ref like `GSTA-36:icm_…` or
+`GSTA-36:2026-11-28T09:28Z`), and when a `Ruled note: …` line still says
+`relayed from` anything but `a private message`. The refusal names the field
+(`thread`, `gstack-receipt-runs[0].reason`), never the value. Text that only
+looks like a ref, such as `SHA-256:abc`, `UTF-8:x` or `PR-12:fix`, and file
+names such as `test/jam_fix.ts`, are not refused.
 
 **Fix.** Regenerate it with `gstack-ship-receipt write`; never hand-edit the
-block. For a missing body line, add the line the refusal quotes to the body and
+block. For a public-repo refusal, pass `--run <the run dir's name>`, leave
+`--thread` out, list the `Ruled note: …` lines `gstack-approvals rulings`
+prints now, and delete the path or id from the runs block entry the refusal
+names. For a missing body line, add the line the refusal quotes to the body and
 write again. For a security fingerprint, replace the text that names it with the
 line `gstack-approvals rulings`, `gstack-approvals dispositions` or
 `gstack-review-scope render` prints, keep the details in your private report,
@@ -4238,8 +4265,9 @@ leave `merged.jsonl`, and it never reaches the Red Team, the judge, the
 returned output or PR text. `verify` prints `FETCH_VIOLATION:` and refuses
 until the stage has rerun and swept clean. A test run's fixtures (a root
 carrying `.gstack-test-fixture`, or a repository whose remote resolves to a local
-path through `url.<base>.insteadOf`) and the checkout's own native build output at a
-path its committed root `.gitignore` names exactly print
+path through `url.<base>.insteadOf`), the checkout's own native build output at a
+path its committed root `.gitignore` names exactly, and a byte-identical copy
+(size and SHA-256) of the runtime the sweep runs on print
 `FETCH_IGNORED:` and never count.
 Capy's `~/.capy/drive` is never walked, and the drive sync database under
 `~/.capy/drive-engine` (`state.db` and its `-wal`, `-shm` and `-journal` files)
@@ -4283,6 +4311,36 @@ no reader output.
 find out why readers keep fetching (a brief or a checklist that sends them to
 another repository, or a sealed path the policy does not list yet) and start a
 fresh pass under a new `--pass` and `--out`. A third attempt is never automatic.
+
+<a id="collect-same-family"></a>
+### `COLLECT_SAME_FAMILY`
+
+**Meaning.** `gstack-review-dispatch collect` refused the second-model review
+because its model is the same family as the lane's own model (a Claude reader
+checking a Claude lane, for example). The model comes from `--outside-model` or
+the reply's closing `OUTSIDE_STATUS: ... model=<id>` line, the lane's from
+`--native-model`, and each family from its model id. Nothing was merged: a
+same-family read is one voice, never second-model coverage (GST-4140).
+
+**Fix.** Rerun the review on a model from another family (Codex or an OpenAI or
+Google subagent beside a Claude lane). When no other family can run, write a
+file that holds only the reason, not the reply, and collect it with
+`--unavailable '<reason>'`. Missing second-model coverage is recorded as
+unavailable and never blocks shipping.
+
+<a id="outside-voice-record-withheld"></a>
+### `OUTSIDE_VOICE_RECORD_WITHHELD`
+
+**Meaning.** `gstack-review-dispatch verify` found a dirty ledger (a row above
+the verdict line is not `MATCH`, or `VERIFY: dirty`), so it did not print
+`OUTSIDE_VOICE_RECORD:`, and `--outside-voice-out` removed any saved file. A record from a
+ledger that does not verify would not prove who read the diff.
+
+**Fix.** Fix the rows `verify` printed (resend a mismatched brief, collect a
+missing reply, rerun judge), then run `verify` again. Once it prints
+`VERIFY: clean`, it prints the record, and `/gstack-ship` Step 19 passes the
+saved file to `gstack-ship-receipt write --outside-voice`. Never write the
+record by hand.
 
 <a id="execution-unknown"></a>
 ### `EXECUTION_UNKNOWN`
@@ -7612,7 +7670,10 @@ not the checked-out HEAD, or the receipt records `gstack_version` without
 `review_depth` ([ship-policy.md](ship-policy.md#ship-receipt)). It refuses, too, when
 HEAD needs a targeted class (money, gate, auth, secret) that the receipt's
 `review_targeted` does not cover with a done pass, since the queue would refuse
-that receipt. The receipt in
+that receipt. On a repository `gh` does not report private, it refuses when the
+carried receipt or the body's runs block still holds a home folder path or a
+Capy thread or message id from an earlier write
+([public repositories](#receipt-public-repo)). The receipt in
 the body is unchanged and still names the old head, so `gstack-ship-queue
 ready` refuses `QUEUE_RECEIPT_STALE`.
 
@@ -7622,7 +7683,9 @@ already rewritten and the receipt predates `head_tree`, run /gstack-ship on the 
 head; next time merge the base in instead of rebasing. For a retargeted stacked
 PR whose older receipt lost its parent branch, or a depth, targeted or exception
 refusal, run /gstack-ship on the new head. When `--head` is not the checked-out HEAD,
-check it out and carry there.
+check it out and carry there. For a public-repo refusal, delete the path or id
+from the runs block entry the refusal names, or run /gstack-ship on the new head
+for a fresh receipt.
 
 <a id="gate-finding-open-unattended"></a>
 ### An unattended /gstack-ship stops on an open gate finding
@@ -7933,6 +7996,37 @@ completes in one call: after `RUN_ABANDONED` the record is ended, so never
 rerun it, even when `RUN_ABANDON_PR` says the PR body entry was skipped or not
 recorded (add that entry with `gstack-ship-receipt abandoned` instead).
 
+<a id="receipt-abandoned-refused"></a>
+### `gstack-ship-receipt abandoned` refuses a PR (exit 3)
+
+**Meaning.** `gstack-ship-receipt abandoned --pr <n>` (which `gstack-ship-run
+abandon` calls) marks only this checkout's own open PR, and changed nothing
+because one check failed:
+
+- this checkout has no branch, or `gh pr view` did not name the PR's head
+  branch and repository;
+- the PR's head is on another repository than the one this branch pushes to
+  (its `branch.<name>.pushRemote`, else `remote.pushDefault`, else `origin`, at
+  that remote's `pushurl` or `url`), which is how a fork's PR from a branch of
+  the same name looks;
+- the PR's head branch is not this checkout's branch;
+- the PR is merged or closed, not open;
+- the PR body records no entry (a stub, stop record or receipt) for the run, so
+  the run never wrote to this PR;
+- on a repository `gh` does not report private, the runs block would hold a
+  home folder path, from `--by`, `--reason` or an earlier entry
+  ([public repositories](#receipt-public-repo)). A Capy id in `--by` or
+  `--reason` is not refused: it is replaced by `a private message`
+  (`RUN_ABANDON_REDACTED:`).
+
+`--body <file>` edits a body you hold, so only the last check applies to it.
+
+**Fix.** Check out the branch the run shipped and pass the PR that branch
+opened. A contributor whose `origin` is upstream sets
+`git config branch.<name>.pushRemote <fork remote>` so the check reads the fork.
+A run that never wrote to the PR needs no mark: the run record is already
+abandoned. Keep home paths out of `--reason`.
+
 <a id="ship-run-record-unreadable"></a>
 ### `SHIP_RUN_RECORD_UNREADABLE`
 
@@ -8061,6 +8155,22 @@ remaining re-audit with the printed `RETRY_NOTE:` text appended to its prompt,
 word for word; it quotes the exact keys. With no attempt left, Step 14.5 stops
 and reports this code and the keys it names
 ([ship/sections/documentation.md](../ship/sections/documentation.md)).
+
+<a id="docs-run-folder-missing"></a>
+### `DOCS_RUN_FOLDER_MISSING`
+
+**Meaning.** `gstack-docs-candidate snapshot`, /gstack-ship Step 14.5's Prepare
+snapshot, was given an `--out` path whose folder does not exist yet,
+usually because the /ship run folder (the invocation record's directory) was not
+created before the docs audit. It refused before reading the repository or
+writing anything, and no audit child was launched, so it spends none of the
+step's two attempts (GSKI-1 #13; before, it died with a raw `ENOENT` that lanes
+counted as a failed launch).
+
+**Fix.** Create the run folder, or correct the path, and rerun the same
+snapshot. Keep the attempt count where it was
+([ship/sections/documentation.md](../ship/sections/documentation.md)).
+
 <a id="gstack-pr-wait"></a>
 ## gstack-pr-wait
 
