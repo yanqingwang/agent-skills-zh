@@ -2262,6 +2262,22 @@ but it opens with "Not ready for approval" and has no reply invitation. Exit 1.
 the run is reviewing it) and render again. `--allow-incomplete` exits 0 for a preview,
 but the text still says it is not ready.
 
+<a id="captain-brief-will-reopen"></a>
+### `gstack-owner-brief render --captain: ... (CAPTAIN_BRIEF_WILL_REOPEN)`
+
+**Meaning.** The gate is still pending, and taking its recommendations reopens review
+phases that have a round left under `max_rounds` (`GATE_WILL_REOPEN_REVIEW: yes` under
+`GATE:`). If you relay it now, the owner answers, the next round runs, and any new High or
+Critical finding asks the owner a second time. Exit 1, and the brief is not printed or written.
+
+**Fix.** Fold the fixes that need no owner into draft 2 and run
+`gstack-autoplan revise --out <dir> --plan <draft 2>` while the gate is pending, loop `next`
+through the reopened phases, then relay the new gate: at the round cap it renders cleanly.
+Pass `--allow-reopen` only when the gate holds a real product fork that would make the next
+round throwaway work, or when there is nothing to fold (every recommended change needs the
+owner, or the revise prints `reopened=none`); the warning still prints. The gate's Capy
+`RELAY:` line is left out while this holds.
+
 <a id="pr-shots-input-not-found"></a>
 ### `gstack-pr-shots: ... (PR_SHOTS_INPUT_NOT_FOUND)`
 
@@ -4890,7 +4906,7 @@ renamed JS, TS, Python, Dart or bats test that nothing remaining imports prints
 that still name it, and a deleted test runs its owning suite or says
 `coverage removed: <file> has no remaining test`. These are still this error:
 a removed test that remaining code imports or that a file with no test still
-names, a deleted or renamed Go or Ruby test, a deleted test whose merge-base
+names, a removed test that a symlink the branch keeps still points at, a deleted or renamed Go or Ruby test, a deleted test whose merge-base
 text cannot be read (a symlink, invalid UTF-8, over 1 MiB), any other removed
 path (a renamed source file's old name included), and a modified file whose
 only test the branch deleted. `--explain` prints the reason as `<path>:
@@ -5019,6 +5035,21 @@ needs a larger `--stall-timeout`; `0` disables the stall kill and leaves only
 (else `timeout_s`), so a gate that waits on CI needs a timeout long enough for
 the CI run.
 
+<a id="pregate-time-limit-hit"></a>
+### `PREGATE: time limit hit`
+
+**Meaning.** `gstack-ship-preflight` or `gstack-ship-release` (`finish`,
+`accept` or `push`) stopped the `gstack-pregate` run it started because the
+whole run passed the step's budget: `--step-timeout`, else `step_timeout_s` in
+the base branch's `.gstack/pregate.json`, else 3600 s. The line names which
+of the three applied. There is no verdict: the tests neither passed nor failed.
+
+**Fix.** Let CI's full run carry the long lanes (map them in
+`ship_lanes_from`, push, `gstack-ci-carry wait --base <base>`, then rerun the
+command), or rerun with a larger `--step-timeout <s>`, or land a larger
+`step_timeout_s` on the base branch for every run. See
+[the step budget](pregate.md#step-timeout).
+
 <a id="pregate-receipt-invalid"></a>
 ### `PREGATE_RECEIPT_INVALID`
 
@@ -5041,9 +5072,16 @@ with no run profile refuses with this code too, reading `REUSE: refused
 reason=<code> — …`: `run_ref_invalid` (not an Actions run URL or id on this
 repository), `api_error` (gh could not read the run), `workflow_mismatch` (a
 run of another workflow), `run_in_progress` (still queued or running) or
-`run_not_success` (it failed, was cancelled or timed out). Each prints a fix
-line; after the last three, clear again with a finished green run of the
-lane's own workflow ([run evidence](pregate.md#run-evidence)). For a lane whose
+`run_not_success` (it failed, was cancelled or timed out), `head_mismatch` (it
+ran at a commit other than pregate.json's head), `tree_mismatch` (that head's
+tree is not pregate.json's tree), `job_missing` (the lane's job is not in the
+run), `job_not_success` (the lane's job or one of its matrix cells failed, was
+cancelled or timed out) or `job_skipped` (the lane's job was skipped, and no
+base run profile's gate verifiably decided that skip; GST-4324), or `run_changed`
+(a new attempt of the run started while it was being read). Each prints a
+fix line; clear again with a finished green run of the lane's own workflow at
+pregate.json's head in which the lane's job ran
+([run evidence](pregate.md#run-evidence)). For a lane whose
 workflow runs only through `workflow_call`, a run of a workflow whose job says
 `uses: ./.github/workflows/<lane's>.yml` counts as a run of the lane (GST-971);
 it refuses `caller_job_skipped` when its `<calling job> / <lane job>` job did not succeed,
@@ -5880,6 +5918,17 @@ what the owner actually said, or answered a `uc` item (a user challenge, a
 reviewer's proposal, a day-one or cut question, or a round-cap approval, which
 only the owner settles) in its own words
 (`--words-by agent:<id>`). Nothing was applied.
+
+On a later gate revision, two kinds of item never cause this. Once the owner
+approved an earlier revision in their own words, with nothing left pending
+there and no later rerun answer, a reviewer's ordering or packaging proposal
+is a `d` item an agent may settle (scope, cost and direction proposals stay `uc`). And a quote, cut or
+day-one question the owner already answered by keeping the plan as it is
+carries that answer forward while what they decided is unchanged (the quote's
+words, its line and the plan's list of cuts), even when a round-2 reviewer flags
+it again. An answer that asked for a change (build the quote, put the cut back)
+is asked again, because the same question coming back means the change did
+not land.
 
 **Fix.** Pass the owner's words verbatim: `--owner-reply "<text>"`,
 `--owner-reply -` to read them from stdin, or `--owner-reply-file <path>`. They
@@ -7588,6 +7637,18 @@ records `approval.status: unavailable` and prints `approval=unchecked`.
 **Fix.** `git fetch origin <base>` and rerun. The working-tree copy is never
 used.
 
+<a id="approval-diff-unreadable"></a>
+### `APPROVAL_DIFF_UNREADABLE`
+
+**Meaning.** The base resolved and its approval classes were read, but the
+branch's own diff could not be: `git diff` failed, or the added lines gstack
+parsed for a file disagree with git's count for that file. Nothing was
+checked, so `check` exits 3 and `gstack-ship-receipt write` writes no
+receipt. The line names the file and both counts.
+
+**Fix.** Rerun once on the same head. If the same line comes back, report it as
+a gstack bug with that line. Fetching the base does not help.
+
 <a id="state-matrix-incomplete"></a>
 ### `STATE_MATRIX_INCOMPLETE`
 
@@ -8742,7 +8803,7 @@ These codes come from `bin/gstack-plain-title`, which /gstack-ship, gstack-post 
 <a id="plain-body-refused"></a>
 ### `PLAIN_BODY: PLAIN_BODY_REFUSED <kind> "<match>" — …`
 
-**Meaning.** The PR body, folded the way gstack-post posts it, breaks the plain shape (docs/writing-prs.md). `visible-lines`: more than three lines or 600 characters show before the first fold. `unfolded`: text sits outside a fold between the first fold and the Agent notes section. `term`: a listed word appears above the Agent notes section (code spans, code blocks, links and quotes are skipped). `receipt-placement`: the /gstack-ship receipt sits outside the Agent notes section, or text follows that section. gstack-post exits 4 and posts nothing, and the Plain title CI check fails, in a repository with `.gstack/plain-titles.json` and for a PR created on or after its `body_since` date; everywhere else, and for comments, these are warnings. **Fix.** Rewrite the body file the way the line says: up to three plain lines first, every other section under a `## ` heading (gstack-post folds it; `gstack-post fold --body-file F` shows the result without posting), and records in the Agent notes section. Then post it again; an edited body reruns the CI check.
+**Meaning.** The PR body, folded the way gstack-post posts it, breaks the plain shape (docs/writing-prs.md). `visible-lines`: more than three lines or 600 characters show before the first fold. `unfolded`: text sits outside a fold between the first fold and the Agent notes section, or a `## ` heading is left open that `unfolded_headings` in `.gstack/plain-titles.json` does not list (a `<!-- gstack-post: keep-unfolded -->` line keeps a section open only where there is no such file). `term`: a listed word appears above the Agent notes section (code spans, code blocks, links and quotes are skipped). `receipt-placement`: the /gstack-ship receipt sits outside the Agent notes section, or text follows that section. gstack-post exits 4 and posts nothing, and the Plain title CI check fails, in a repository with `.gstack/plain-titles.json` and for a PR created on or after its `body_since` date; everywhere else, and for comments, these are warnings. **Fix.** Rewrite the body file the way the line says: up to three plain lines first, every other section under a `## ` heading (gstack-post folds it; `gstack-post fold --body-file F` shows the result without posting), and records in the Agent notes section. A section another check needs open goes in `unfolded_headings` (docs/writing-prs.md#sections-kept-open). Then post it again; an edited body reruns the CI check.
 
 <a id="plain-changelog-refused"></a>
 ### `PLAIN_TITLE: PLAIN_CHANGELOG_REFUSED <kind> "<match>" — …`

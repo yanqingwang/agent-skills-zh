@@ -104,7 +104,8 @@ the byte-pinned `/gstack-ship` renders in `test/fixtures/golden/`).
 | `sealed` | sealed or eval output that must never reach a public destination; read by the pre-push hook and `gstack-pregate sealed` (see [sealed output](#sealed)) |
 | `price_file` | repo-relative path of the paid gate's call-plan data file (`GSTACK_EVAL_CALLS v1`); `gstack-eval-plan price-gate` prices from it and never executes anything ([docs/eval-calls.md](eval-calls.md)) |
 | `stall_timeout_s` | seconds a test command may print nothing while using under a tenth of one CPU before its process group is killed and the check is `incomplete` (`PREGATE_STALLED`); default 300, `0` disables; `--stall-timeout` overrides; the `--remote` gate is exempt (see [supervision](#supervision)) |
-| `timeout_s` | seconds each runner process may take (the unit-file group, each serial file, each guard without its own `timeout_s`, and the remote gate's deadline) when `--timeout` is not passed; 1 to 3600, default 600. `gstack-ship-preflight` forwards its own `--timeout`; without it, and in the `finish` fallback, this is how a repo with long lanes sets theirs. The whole pregate under `gstack-ship-preflight` has a separate budget, `--step-timeout <s>` (1 to 86400, default 3600): a pregate stopped there prints `PREGATE: time limit hit` and a STOP naming the way out, push and let CI's full run at the tree carry the tests ([CI carry](#ci-carry)), or a larger `--step-timeout` |
+| `timeout_s` | seconds each runner process may take (the unit-file group, each serial file, each guard without its own `timeout_s`, and the remote gate's deadline) when `--timeout` is not passed; 1 to 3600, default 600. `gstack-ship-preflight` forwards its own `--timeout`; without it, and in the `finish` fallback, this is how a repo with long lanes sets theirs. The whole pregate run under a /gstack-ship step has a separate budget, `step_timeout_s` below |
+| `step_timeout_s` | seconds the whole pregate run under one /gstack-ship step may take, every check and lane together (`gstack-ship-preflight` Step 5; `gstack-ship-release` `finish`, `accept` and `push`), when that command's `--step-timeout` is not passed; 1 to 86400, default 3600. Read from the base branch only; pregate itself never uses it. A run stopped at it prints `PREGATE: time limit hit` (see [the step budget](#step-timeout)) |
 | `remote_gate` | the repo's remote test gate command; under 8 cores the local test tier becomes a `requires-remote` obligation naming it, and `--remote` runs it (see [remote gate](#remote-gate)) |
 | `run_profiles` | a map from each profile name to `{ workflow, events, jobs, artifact, max_age_hours?, os?, skippable?, tree_log_step? }`: the GitHub Actions runs `clear --run` verifies as evidence on the identical tree; a profile named after a lane (`free-tests.yml/macos-named-regressions`) clears that lane (see [run evidence](#run-evidence)). `--from-run` and the reuse job verify runs against them too ([from-run](#from-run), [CI reuse](#ci-reuse)) |
 | `remote_gate_runs` | `{ profiles, inventory, skipped? }`: the run profiles that together clear `pregate.json/remote_gate`, the command that prints the remote gate's test files, one per line, which their runs must cover, and an optional command that prints which selected files the gate itself never runs (see [run evidence](#run-evidence)) |
@@ -378,7 +379,10 @@ Two stages with separate clocks, both printed:
   test selects owes no lane, and prints `removed (no lane owed): <path> —
   <why>` (the `lanes` detail adds `N removed path(s)`), when it is a JS, TS,
   Python, Dart or bats test and no remaining file imports it (directly or
-  through a directory it reads; otherwise `still imported by …`). It runs
+  through a directory it reads; otherwise `still imported by …`) and no
+  symlink the branch keeps, tracked or untracked, still resolves to it
+  (otherwise `a symlink still points at it: …`, since the link would
+  dangle once the test is gone). It runs
   the tests of each remaining non-Markdown file that mentions its name
   without the final extension anywhere (`alpha.test`, `test_alpha`:
   a path with or without the extension, or a dotted module), such as a curation list (`files naming it run: …`), and fails closed when
@@ -624,6 +628,43 @@ only the command's own group is killed. SIGINT or SIGTERM to `gstack-pregate`
 itself SIGKILLs every running tree, writes no `pregate.json` and exits 130 or 143. Windows has no
 process groups here: the kill is `taskkill /T /F` on the shell's tree, which
 misses a descendant that was reparented or started detached.
+
+<a id="step-timeout"></a>
+### The whole step's budget: `--step-timeout` and `step_timeout_s`
+
+The deadlines above bound each runner process. The /gstack-ship commands also
+bound the whole `gstack-pregate` run they start, every check and lane together:
+`gstack-ship-preflight` (Step 5) and `gstack-ship-release` `finish` (the rerun
+on the stamped tree, or its preflight stage), `accept` (the rerun on the final
+tree) and `push` (the pre-push guards). The budget is, in order:
+
+1. `--step-timeout <s>` on that command (whole seconds, 1 to 86400);
+2. `step_timeout_s` in the base branch's `.gstack/pregate.json`;
+3. 3600 s.
+
+Only the base branch's copy counts, so a branch that changes the default waits
+until that change lands: `gstack-ship-preflight --policy-from head` ignores the
+branch's value, and `finish` and `accept` keep the base policy for a branch whose
+copy changes anything but its lanes. pregate never reads the key itself; a value that is not
+a whole number from 1 to 86400 refuses the policy with `PREGATE_CONFIG_INVALID`.
+An older gstack refuses the unknown key, so a repo adopting it should raise
+`min_gstack_version` in `.gstack/ship-policy.json` to the release that ships it.
+
+When the budget runs out, the command stops `gstack-pregate` (which kills its
+running tests and exits 143) and prints a line that says so, instead of
+`PREGATE: unreadable (exit 143)`:
+
+```
+PREGATE: time limit hit (finish's pregate on the stamped tree ran past its 3600 s budget, the default; set --step-timeout or step_timeout_s, and was stopped with exit 143; no verdict)
+```
+
+The STOP after it names two ways out. Let CI's full run at the pushed tree
+carry the long lanes instead: map them in `ship_lanes_from`, push, and
+`gstack-ci-carry wait --base <base>` ([CI carry](#ci-carry)). Or give the step
+more time: `--step-timeout <s>` for one run, or `step_timeout_s` for every run
+in the repo (a repo whose local suite runs past an hour on its machines sets,
+say, `"step_timeout_s": 7200`). `push`, and `finish`'s preflight stage when a lane
+waits for CI, name only the second, because those checks are never carried from CI.
 
 <a id="remote-gate"></a>
 ## Small machines and the remote gate
@@ -878,11 +919,12 @@ accepts, every job that must have passed (each exactly once), and the artifact
 holding the run's `tree.json`. `max_age_hours` (1–168, default 24) bounds how
 old the run may be, and `os` (`Linux`, `macOS`, `Windows`) requires
 `tree.json` to record that runner OS. <a id="skippable"></a>`skippable`
-(`{ jobs, gate, scripts }`, GST-1190) lets named jobs be skipped by a path
-filter: a skipped job counts only in a `pull_request` run (whose gate diffs
+(`{ jobs, gate, scripts, dispatch? }`, GST-1190) lets named jobs be skipped by a
+path filter: a skipped job counts only in a `pull_request` run (whose gate diffs
 against the pull request's base; a push or dispatch gate diffs against the last
-push, which the branch's push history controls), when the `gate` job (the one
-whose output decides the skip) succeeded in the same attempt, and the workflow
+push, which the branch's push history controls), or in a `workflow_dispatch` run
+of a profile that opts in with [`dispatch: true`](#skippable-dispatch), when
+the `gate` job (the one whose output decides the skip) succeeded in the same attempt, and the workflow
 file plus the gate's inputs are byte-identical to `origin/<base>`. Those inputs
 are the declared `scripts`, which must list every repo file the gate reads,
 plus every path the gate job's steps name in the base copy of the workflow
@@ -897,6 +939,42 @@ its own job: `run_id`, `run_attempt`, `event`, `sha` (or `head_sha`),
 `tree` (`git rev-parse HEAD^{tree}` as tested), `files` (every test file the
 run executed), `tests` (the count) and, with `os`, the runner OS or a list of
 every OS the run's test jobs ran on (the profile's `os` must be one of them).
+
+<a id="skippable-dispatch"></a>**Path-skipped jobs on a `workflow_dispatch` run: `skippable.dispatch` (GBRA-108).** A
+`push` or `workflow_dispatch` gate normally diffs against whatever the branch last pushed, so by default only a
+`pull_request` run's skip counts. A repository whose gate diffs against the base on a dispatch too (it reads the
+dispatched branch's open pull request, say) can opt a profile in with `"dispatch": true`. A skipped job in a
+`workflow_dispatch` run then counts, and so does a job the run's matrix left out entirely, only when all of these hold:
+
+1. the base branch's profile lists the job under `skippable.jobs` and sets `skippable.dispatch` to `true`;
+2. the `gate` job succeeded in the same attempt and its own log holds the line `GSTACK_SKIP <exact job name>` for that
+   job, printed by the gate (`echo "GSTACK_SKIP native-locks / darwin-x64 / Bun 1.4.4"`), so the gate, not a dispatch
+   input, decided the skip;
+3. the workflow file and every gate input (`skippable.scripts`, the paths the gate's steps name, `package.json` when it
+   runs a package script) are byte-identical at the run's head commit and at `origin/<base>`.
+
+A job that failed, was cancelled or timed out still refuses as `job_not_success`; a skip without the gate's line, with a
+red or missing gate, with changed gate inputs, of a job `skippable` does not list, or in a `push` run refuses as
+`job_skipped` (`job_missing` for a job the matrix left out). Main-push reuse and land's merged-tree run never take a
+skip, so a tree whose job was skipped is never reused where that job is required. gstack's own profiles do not set
+`dispatch`, so its Free Tests dispatch runs stay strict. List every file that decides the skip in `scripts`, including
+a reusable workflow the gate's output feeds (its matrix `exclude:` is part of the decision), and never let the gate
+print untrusted text, such as a changed file's name, at the start of a log line:
+
+```json
+"native-locks.yml/native": {
+  "workflow": "test.yml",
+  "events": ["workflow_dispatch", "push"],
+  "jobs": ["full-suite", "native-locks / linux-x64-glibc / Bun 1.4.4", "native-locks / darwin-arm64 / Bun 1.4.4", "native-locks / darwin-x64 / Bun 1.4.4"],
+  "artifact": "full-suite-tree",
+  "skippable": {
+    "jobs": ["native-locks / darwin-arm64 / Bun 1.4.4", "native-locks / darwin-x64 / Bun 1.4.4"],
+    "gate": "changes",
+    "scripts": ["scripts/ci-macos-scope.sh", "scripts/ci-native-scope.sh", ".github/workflows/native-locks.yml"],
+    "dispatch": true
+  }
+}
+```
 
 <a id="tree-log-step"></a>**When artifact storage is full: `tree_log_step` (HARN-118).** A
 private repository whose GitHub Actions storage quota is spent still runs its
@@ -1103,9 +1181,21 @@ says to rerun the workflow and clear with the green run. The check reads the
 run's newest attempt, so a `/job/<id>` or `/attempts/<n>` link is judged by
 the whole run, not that job or attempt, and the lane records
 `https://github.com/<repo>/actions/runs/<id>/attempts/<n>` for the attempt it
-judged rather than the link you passed. The job (apart from a caller run's
-`<calling job> / <lane job>` above), tree and age are not
-checked there; that is what a run profile adds. `test_backend/<backend>` lanes and `--bundle-lane` are
+judged rather than the link you passed. A run of the lane's own workflow is
+bound to what pregate.json recorded too (GST-4324): it must have run at
+pregate.json's head (`head_mismatch` otherwise) and that head's tree must be
+pregate.json's tree (`tree_mismatch`; a `pull_request` run at that head counts,
+since GitHub's merge holds every line of it). The lane's own job must appear in
+the run (`job_missing`), each of its matrix cells the run holds (`<job> (<values>)`;
+a cell a dynamic matrix left out is not checked) must have succeeded (`job_not_success` for a failed, cancelled or timed-out cell), and a
+skipped cell counts only when a base run profile on the same workflow lists it
+under `skippable` and the skip passes that profile's gate checks
+([skippable](#skippable), [on a dispatch](#skippable-dispatch)); any other skip
+refuses as `job_skipped`. A job named only by an expression (`name: ${{ matrix.label }}`)
+refuses as `job_missing`, since no run job can be matched to it, and the run is
+read again before the receipt is written (`run_changed` when a new attempt
+started meanwhile). The test files and age are not checked there; that is
+what a run profile adds. `test_backend/<backend>` lanes and `--bundle-lane` are
 unchanged. When the base config or the GitHub origin cannot be read, `--run`
 fails, and so do `--run-url` and `--bundle-lane` unless the base was read and
 shows the lane has no profile; then the lane is recorded as before, with a
@@ -1136,8 +1226,8 @@ same split `scripts/ubicloud/pregate-remote.sh` makes before it runs. A
 `pull_request` run counts only when the branch already contains its base
 (the merge commit's tree is the head's), so a branch behind main still needs
 the gate or a fresh run. No lane has a profile, so every macOS and Windows lane
-still clears by `--run-url`, checked for its workflow file and a green
-conclusion. On main the free tier's Windows smoke lane is
+still clears by `--run-url`, checked for its workflow file, a green
+conclusion, pregate.json's head and tree, and its own job's outcome. On main the free tier's Windows smoke lane is
 `windows-smoke.yml/windows-smoke`, and a `windows-smoke.yml` run clears it.
 One narrower Windows lane is owed only when a branch selects its own test
 files: `windows-setup-e2e.yml/windows-setup` (cleared by a
@@ -1777,6 +1867,55 @@ raise `min_gstack_version` to that release in the same pull request; that pull r
 the full suites. Pushes to the base branch always run the full suites. A repository whose CI runs an older pinned
 gstack, or has no `docs-scope` job, gets the class in pregate, /gstack-ship and land only: bump the pin first, then add the
 `docs-scope` job from [CI](#docs-only) (never gating its own docs checks), then add the block.
+
+<a id="macos-scope"></a>
+## macOS regressions on pull requests (GST-4288)
+
+GitHub's macOS runners for a personal account are shared five at a time, so `free-tests.yml`'s
+`macos-named-regressions` job waited 20 minutes or more for a runner while every Linux shard finished in under five.
+A pull request that can't reach that job's tests now skips it. Pushes to main and dispatch runs, land's merged-tree
+run included, always run it.
+
+**What runs it.** `lib/macos-scope.ts` (CLI: `bin/gstack-macos-scope --base <ref> [--head <ref>]`) runs the job when
+any changed path, a rename's or deletion's old path included, either:
+
+- matches `MACOS_ALWAYS_RUN`: `free-tests.yml` and `.github/actions/**`, `package.json`, `bun.lock`,
+  `tsconfig.json`, `bunfig.toml` and its test preload `test-setup.ts`, `setup`, `scripts/build*`, `scripts/ci-*`,
+  `browse/**`, the files the zsh and probe tests walk (`**/SKILL.md`, `**/*.md.tmpl`, `scripts/resolvers/**`), the
+  helpers the job's tests drive
+  (`bin/gstack-codex-probe*`, `bin/gstack-settings-hook*`, `bin/gstack-memory-ingest*`, `bin/gstack-design-detect*`,
+  `bin/gstack-paths*`, `bin/gstack-state-root*`, `bin/gstack-bun-version*`, `ubicloud/**`), the pin files and the
+  classifier itself; or
+- is a file the job reaches: starting from the test files the workflow names in the job and from `scripts/build.sh`
+  and `bin/gstack-codex-probe` (the job's build and zsh probe steps), it follows runtime imports at any depth, quoted
+  repo paths in the test files, in the test helpers they import directly, in `bin/` entrypoints and in shell scripts,
+  the unquoted, `$ROOT/`- and `$(dirname "$0")/`-style paths a shell script runs outside its comments (`bash scripts/write-version-files.sh`
+  in `scripts/build.sh`), the `bin/<name>` naming convention, and `.gstack/pregate.json` `dependencies` from the base branch. A path that
+  names a directory counts every file under it.
+
+Type-only imports never run, and a path named only in a data table that a helper imports is not followed, so a
+change to such a file skips the job. An empty diff, more than 300 changed paths, a workflow whose macOS job names no
+test files, a base policy that can't be read, and any error run the job. A template change needs no rule of its own:
+the freshness check already requires its regenerated output in the same diff.
+
+**CI.** The `docs-scope` job runs the base branch's copy of the classifier on the merge commit, `HEAD^1..HEAD`, after
+the docs-scope action, so a branch can't change the rule that judges it. It writes `run_macos=false` only for a
+pull request it skips, and `run_macos=true` when the base has no classifier yet or on any error. The macOS job skips
+only when `docs-scope` succeeded and said `run_macos=false`. The required `free-tests` aggregate accepts a skipped
+macOS job only on a pull request with that same output, so a skip for any other reason, or a cancelled macOS job,
+fails it. A run that skipped the job records `os: [Linux, Windows]` in its `tested-tree`, without macOS.
+
+**Reuse and the CI carry.** `ci-reuse/free-tests` lists `macos-named-regressions` as skippable behind the
+`docs-scope` gate and lists the classifier's files in `skippable.scripts`. A main push never reuses a pull request
+run that skipped the job (`job_skipped`: only the carry passes the gate-inputs check), so main runs it on every
+merged tree. `gstack-ci-carry` accepts the skip, naming it in the evidence's `skipped_jobs`, only while the
+workflow and the classifier's files match the base byte for byte. Pregate's own lane selection is looser on purpose
+(any literal path in a helper selects a test), so a branch may still owe
+`requires-remote free-tests.yml/macos-named-regressions`. `gstack-pregate clear --remote
+free-tests.yml/macos-named-regressions --run-url <green run at head>` clears it from the pull request's green run
+whether the job ran or was skipped by this scope, so nothing waits for a job CI chose not to run. The carry's
+`pregate.json/remote_gate` clear and `--stage tests --from-run` take the same skip under the same check as the
+carry: the workflow and the gate's scripts must match the base.
 
 <a id="flaky-exception"></a>
 ## Owner-granted flaky exception

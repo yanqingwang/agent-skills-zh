@@ -121,6 +121,10 @@ export const KNOWN_WINDOWS_INCOMPATIBLE: Array<{ file: string; reason: string }>
     reason: 'the fixture invokes real POSIX detector/verifier helpers through executable shebang wrappers',
   },
   {
+    file: 'test/setup-gbrain-harness-ownership.test.ts',
+    reason: 'runs the setup-gbrain MCP registration fences under bash with uname/gbrain/claude/codex shebang stubs on a colon-separated PATH',
+  },
+  {
     file: 'test/setup-gbrain-windows-mcp.test.ts',
     reason: 'drives the Windows MCP registration branch on POSIX by putting uname/claude shebang stubs on a colon-separated PATH and comparing POSIX path spellings; the console behavior it guards needs a manual Windows check',
   },
@@ -416,6 +420,10 @@ export const KNOWN_WINDOWS_INCOMPATIBLE: Array<{ file: string; reason: string }>
   {
     file: 'test/ship-finish-ruled-notes.test.ts',
     reason: 'drives bin/gstack-ship-release, gstack-approvals, gstack-docs-candidate and gstack-wtree (shebangs) through test/helpers/ship-bin-fixture.ts like test/ship-rereview-triggers.test.ts; windows-latest fails every case at the first bin spawn (windows-scoped-shard, run 42139467391)',
+  },
+  {
+    file: 'test/ship-release-step-timeout.test.ts',
+    reason: 'drives bin/gstack-ship-release, gstack-ship-preflight, gstack-pregate, gstack-docs-candidate and gstack-wtree (shebangs) and a sleeping sh guard through test/helpers/ship-bin-fixture.ts like test/ship-release.test.ts, which windows-latest fails at the first bin spawn',
   },
   {
     file: 'test/ship-receipt-public-safe.test.ts',

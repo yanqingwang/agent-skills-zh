@@ -324,6 +324,7 @@ gstack_result_anchor() {
     APPROVAL_CLASS_FOUND) printf '%s' 'approval-class-found' ;;
     APPROVAL_CITATION_MISSING) printf '%s' 'approval-citation-missing' ;;
     APPROVAL_SOURCE_UNAVAILABLE) printf '%s' 'approval-source-unavailable' ;;
+    APPROVAL_DIFF_UNREADABLE) printf '%s' 'approval-diff-unreadable' ;;
     STATE_MATRIX_INCOMPLETE) printf '%s' 'state-matrix-incomplete' ;;
     WTREE_UNAVAILABLE) printf '%s' 'wtree-unavailable' ;;
     REGEN_DEPS_MISSING) printf '%s' 'regen-deps-missing' ;;
@@ -408,6 +409,7 @@ gstack_result_anchor() {
     OWNER_ANSWERS_SELF_VERIFY) printf '%s' 'owner-answers-self-verify' ;;
     OWNER_ANSWERS_NOT_TAKEABLE) printf '%s' 'owner-answers-not-takeable' ;;
     CAPTAIN_BRIEF_INCOMPLETE) printf '%s' 'captain-brief-incomplete' ;;
+    CAPTAIN_BRIEF_WILL_REOPEN) printf '%s' 'captain-brief-will-reopen' ;;
     PR_SHOTS_INPUT_NOT_FOUND) printf '%s' 'pr-shots-input-not-found' ;;
     PR_SHOTS_INPUT_REFUSED) printf '%s' 'pr-shots-input-refused' ;;
     PR_SHOTS_IDENTICAL) printf '%s' 'pr-shots-identical' ;;
