@@ -215,18 +215,23 @@ retries in the cost per task, and price at list rates, never a billed figure.
 
 ## Auto-escalation
 
-Hard, mission-critical, or stuck tasks auto-escalate by default using a zero-LLM-token
+Opt-in auto-escalation routes hard, mission-critical, or stuck tasks using a zero-LLM-token
 deterministic classifier, `bin/gstack-models classify`. It reads no network, makes no
 model calls, writes nothing to disk, and prints deterministic JSON on stdout.
 
-### Configuration and opt-out
+### Configuration and opt-in
 
-Auto-escalation defaults to `on`. Disable it permanently or for one shell run:
+Auto-escalation defaults to `off` until paid solve-rate and cost-per-extra-solve
+measurements verify that escalated runs earn their extra spend under the formula above.
+Enable it permanently or for one shell run:
 
 ```bash
-gstack-config set auto_escalate off
-GSTACK_AUTO_ESCALATE=off "$GSTACK_ROOT/bin/gstack-models" classify --git-diff --base main
+gstack-config set auto_escalate on
+GSTACK_AUTO_ESCALATE=on "$GSTACK_ROOT/bin/gstack-models" classify --git-diff --base main
 ```
+
+Disable it again with `gstack-config set auto_escalate off`, `gstack-config unset auto_escalate`,
+or `GSTACK_AUTO_ESCALATE=off`.
 
 Invalid values for `auto_escalate` or `GSTACK_AUTO_ESCALATE` fail closed and preserve the
 stored setting.
@@ -275,7 +280,7 @@ detection) and keeps `gemini-4-carbon` strictly in read-only audits, never in
 `trigger`, `escalate`, `audit_models`, `audit_model_ids`, `build_model`, `build_model_id`,
 `review_model`, `review_model_id`, `review_cross_family`, `cap_usd`, `max_hops`, `next_hops`,
 `tag` (`null | "escalated:hard" | "escalated:broken" | "escalated:mission-critical"`), and `reason`
-(`no_inputs` when invoked with no paths, tags, or mid-flight signals; `custom_provider_endpoint`
+(`auto_escalate_disabled` when `auto_escalate` is `off` (the default); `no_inputs` when invoked with no paths, tags, or mid-flight signals; `custom_provider_endpoint`
 when only a custom Anthropic Bedrock/Vertex/Foundry/base-URL or OpenAI `OPENAI_BASE_URL` /
 custom Codex `model_provider` endpoint is detected without `--providers`).
 Pass `--builder-provider <anthropic|openai|google>` when classifying an already-built diff so
@@ -330,8 +335,8 @@ set, because a higher effort would spend the time the gate is sized for.
 
 The core checklist, the Red Team, the native adversarial pass and the
 fix-check run at `full` effort, the lane's reasoning. Specialists run at
-`medium`, reasoning medium on the same model (GSTA-167 part 3: the no-loss
-controls C and C2 ran them there); light's batched specialist carries the Red
+`medium`, reasoning medium on the same model (verified in no-loss evaluation
+controls); light's batched specialist carries the Red
 Team prompt and stays `full`. `gstack-review-plan` names each dispatch's effort, and `host` for the outside voice (its provider and
 `codex_effort` above). Only work that cannot block runs `light`, the same
 model at a medium or low setting and never a cheaper model family: the coverage,
@@ -364,6 +369,40 @@ Before the first affected paid plan review after upgrade, gstack explains the
 independent frontier default and the winning source, with `smart` and `host`
 alternatives. Inspection does not mark that notice as seen. Disabled outside
 reviews stay disabled; an unavailable model is reported, never silently replaced.
+
+### Setup-time behavioral overlays
+
+The prompt overlays in `model-overlays/` are intentionally separate from the
+recommended tier catalog above (enforced by `test/model-catalog-isolation.test.ts`).
+The catalog decides which model gstack recommends for roles; `model-overlays/`
+holds optional setup-time behavioral nudges matched to whichever model a user
+already runs (through `./setup --claude-model` or `~/.codex/config.toml`).
+
+Five overlays for models no longer in the recommended tier table stay in
+`model-overlays/` for backwards compatibility and active contracts:
+
+- **`model-overlays/opus-4-7.md`** — kept for existing installs with
+  `claude_overlay_model` pinned to Opus 4.7 and for the retained overlay
+  behavior benchmark contract (`docs/OVERLAY_BENCHMARK_CONTRACT.md`).
+- **`model-overlays/opus-4-8.md`** — kept for existing installs with
+  `claude_overlay_model` pinned to Opus 4.8 and module-loadout compatibility.
+- **`model-overlays/sonnet-5.md`** — kept for existing installs with
+  `claude_overlay_model` pinned to `claude-sonnet-5` (`CLAUDE_OVERLAY_MODELS`
+  in `scripts/models.ts`).
+- **`model-overlays/gpt-5.4.md`** — kept for Codex users whose `config.toml`
+  sets `gpt-5.4`, `gpt-5.4-mini`, or `gpt-5.4-turbo`, and as the
+  `{{INHERIT:gpt}}` overlay inheritance fixture.
+- **`model-overlays/gpt-5.6-sol.md`** — kept for exact-match Codex installs on
+  `gpt-5.6-sol`, which carry a dedicated bounded-scope patch in
+  `scripts/resolvers/model-overlay.ts` and
+  `scripts/resolvers/preamble/generate-completeness-section.ts` measured on 5.6
+  Sol (see [hosts.md](hosts.md#codex-the-behavioral-profile-and-model-selection)).
+
+Current catalog models without a dedicated model-pinned overlay — including
+`claude-opus-5-5`, `claude-sonnet-5-5`, and `gpt-6.2-sol` — deliberately resolve
+to the generic `claude` or `gpt` overlay so newer generations never inherit
+behavioral nudges written for an older release. `gpt-6.2-astra` maps to
+`gpt-6-astra` and `claude-fable-5-2` maps to `fable-5`.
 
 ## First completed outside review
 
