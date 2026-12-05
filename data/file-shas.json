@@ -1,13 +1,13 @@
 {
   "morluto/rea": {
-    ".agents/skills/reverse-engineer-anything/SKILL.md": "c8085d3d0dfe98c4bd510be587447c85fa3ec919",
+    ".agents/skills/reverse-engineer-anything/SKILL.md": "b8397e97cc11c584a53c0c6ead7a3ed10739b8d1",
     ".agents/skills/reverse-engineer-anything/references/android-applications.md": "b440aaab6167c943bcb7f0cb8f948631b379b0ce",
     ".agents/skills/reverse-engineer-anything/references/evidence-workflows.md": "157129ddb6cde3679f3d5ad9c110bd10cbd8308d",
     ".agents/skills/reverse-engineer-anything/references/runtime-observation.md": "4522dc7453b8f70f7d4052a486e20d2604f05067",
     ".agents/skills/reverse-engineer-anything/references/connection-and-recovery.md": "5aebd9221238ba89238b481ad5627daa3e9260e8",
     ".agents/skills/reverse-engineer-anything/references/environments.md": "9b184c851ffb12f1be3621133db7c93aeba151d6",
     ".agents/skills/reverse-engineer-anything/references/javascript-applications.md": "209e32d7ae4b0035068f7a338ab7fa7a82ae6a1d",
-    ".agents/skills/reverse-engineer-anything/references/native-and-artifacts.md": "3bf9f3a069e7e706f1df21549e2dd07e8659615c"
+    ".agents/skills/reverse-engineer-anything/references/native-and-artifacts.md": "2e9851dc034cc15fdd3fe0554e528094915aadbd"
   },
   "obra/superpowers": {
     "skills/test-driven-development/SKILL.md": "46838cc9e893c06259e3bdad0fc2425b36242f15",
@@ -215,7 +215,7 @@
     "skills/programmatic-seo/SKILL.md": "09a87f78a6f86e30a4333a7f7623425588b13961",
     "skills/free-tools/SKILL.md": "cfef9eaf83f07b1ace96f9e8726399703ad24e56",
     "skills/co-marketing/SKILL.md": "9697a3aa43fca633d789774b76baad6018e2ac7f",
-    "skills/emails/SKILL.md": "ad95c6a0aa6d386b58c9f9787903db9ebcc2de9a",
+    "skills/emails/SKILL.md": "30daf16ad663cd6e6bfcf1b939b29678ac0de1c3",
     "skills/site-architecture/SKILL.md": "870d187c42ab3c5d748fcae46284583e62ad0dfe",
     "skills/product-marketing/references/brand-voice.md": "697bc73db156319753d16e4eecfc8aadb469ef92",
     "skills/copywriting/references/ai-tells.md": "0a93ab3b88fc2c683ff6280db187644a7aa04612",
@@ -397,7 +397,7 @@
     "qa/SKILL.md": "542b600fbd4c20eefea1b1b25780c21aa40da133",
     "design-review/SKILL.md": "3f563fedc9b40c008d558ba46ad759c15a50bedb",
     "health/SKILL.md": "9043a129882a38d5404c68a8634daa3ee5058cac",
-    "review/SKILL.md": "c76641c4e9b569a00d3f3baf9639868e896f6da5",
+    "review/SKILL.md": "7b8df6d3ebbb0897f5a933162f623ec0d77a2a6b",
     "learn/SKILL.md": "de7b0ede8ac431f3891bbe94489479906ec6a438",
     "ship/SKILL.md": "6ca8a72a8b3b1e2f8edbd18ffc8569d009f8eb88",
     "investigate/SKILL.md": "81e8e62cc8fd14943a291e63236769b8a31a1b70",
@@ -426,8 +426,8 @@
     "codex/sections/challenge-mode.md": "0dd1abdb7d8cbc69b6d2b4a2b0ad7d8307af0d7d",
     "codex/sections/consult-mode.md": "b9c44f3ce76289b3c53a6af46b57cd352787cee2",
     "codex/sections/review-mode.md": "14914382882bbd7d79146000f33172df7807d872",
-    "context-restore/SKILL.md": "ab96a0e822afe6d7813ba958d78ad3b7dd081d02",
-    "context-save/SKILL.md": "27b8a16b25d408a82531e9f77332ffe745c81e1f",
+    "context-restore/SKILL.md": "89b5fc0080d7e1183e3ce60fac98f429f4112a93",
+    "context-save/SKILL.md": "5c809eed1b8fc7a6322dadfd6eec551e20f57d34",
     "cso/SKILL.md": "8b7af95f4e12a9e5c544d829fddafc4591f22108",
     "cso/sections/audit-phases.md": "ef80711b3fe05d61df12fde9db146961cafc7175",
     "design-consultation/SKILL.md": "25e8979587b1cec275f4d12ef283726eb6597f17",
@@ -491,7 +491,7 @@
     "retro/sections/report-format.md": "381accdb2ddff9a6633f2fd6d0db496a9d5d3321",
     "review/sections/adversarial.md": "dd334ad1937cbadb63bd788b60abd251e38e60a1",
     "review/sections/plan-completion.md": "d57121efc90999f0e5a1893d232cb6ea3587a54e",
-    "review/sections/review-army.md": "202738140c69392c3917d36c4b6b695269d2a921",
+    "review/sections/review-army.md": "8f86b3dec8cd75be1cfcb0ad96c308e87400ad01",
     "review/sections/shared-code-reuse.md": "46f61ee679fd9ed76f2664b9961cfc7757cda8a5",
     "scrape/SKILL.md": "4f5e8f45611c9db5d9b3adf929beab703d3f730a",
     "setup-browser-cookies/SKILL.md": "fa7dcabcdd2172f922ad4a9819df2821f648f2b4",
@@ -521,18 +521,18 @@
     "sync-gbrain/SKILL.md": "d6ddf7162888072c65eb5734ac76ff8b9847f4e9",
     "test-audit/SKILL.md": "48ec8b05344c816408a13dd9bbedb36a679c4a80",
     "unfreeze/SKILL.md": "5c86cd3aa1b3c962560424a444bfce88713d406c",
-    "AGENTS.md": "7f793e35347cf8524ed3761aca11e2a170c6c83f",
+    "AGENTS.md": "7833de29134b8cc56c4977df7ea9f8e97aa4f1ef",
     "ARCHITECTURE.md": "69eef0b498dc59abc4cb76a3e5181a4847fac696",
     "BROWSER.md": "b47cc76cee4a1d40d63ee3cd6ed13a836d1143a0",
-    "CLAUDE.md": "916fe4ab73d0720daa2bcf871e855a9be50cd539",
+    "CLAUDE.md": "96fbaf6c6a8d684dcc78c56082c8cb1178694d7d",
     "DESIGN.md": "a4963e30fdc44b8be76e6ccba03a13860fab2ad6",
     "ETHOS.md": "498b19e82227cd7a814397fb88399eebdfab02af",
     "TODOS.md": "c88fe89417d4b5d4e869d27cfa91ce10e4af0b85",
     "USING_GBRAIN_WITH_GSTACK.md": "46bff780adfcf269dfcbc4dcc83d50e4157e28eb",
-    "agents-digest/gstack-AGENTS.md": "54a1e4ce5de4da1f76bf1a2c4a19831a9105f868",
+    "agents-digest/gstack-AGENTS.md": "6d941c7eef7b15283f8b96ab6161d80e5d721627",
     "autoplan/DRIVER.md": "fc12a32353236493d0b58761ff195ab16ed42ad1",
     "browse/PLAN-snapshot-dropdown-interactive.md": "75356911e6e13c1803e7beed9d500837473bd018",
-    "capy/skill/gstack/captain.md": "fdef257d1e9695be35c28d1652a34b33baf21c26",
+    "capy/skill/gstack/captain.md": "fb7a1871a8b2b62789b4eeec8a9b2c690dc2cda1",
     "cso/ACKNOWLEDGEMENTS.md": "a07f0860c8085eec8b69785fd496d099e5887e75",
     "model-overlays/claude.md": "289b781e7b0753f08ce2d6efe42433611a8631ee",
     "model-overlays/fable-5.md": "3e1a15ceb8955c1148886cda53518606dce50436",
@@ -1036,7 +1036,7 @@
     "skills/sales-research/SKILL.md": "78b59f7eef7258076d8e47c98baec476a3efcae4"
   },
   "nextlevelbuilder/ui-ux-pro-max-skill": {
-    ".claude/skills/ui-ux-pro-max/SKILL.md": "64366d50b96911a3d9f29d898371fa4b29d28c3e",
+    ".claude/skills/ui-ux-pro-max/SKILL.md": "ba697093a63f4831d08e3fa09203592125e17d9b",
     ".claude/skills/banner-design/SKILL.md": "79fa5ee1884ce1b9f76627a1bea073d3dd67ee7b",
     ".claude/skills/brand/SKILL.md": "3eddf309084e6c4493fa19a6b31e755703ba5e86",
     ".claude/skills/design-system/SKILL.md": "804e553325fedc49dd7e75c30c6cffeebaa6650b",
@@ -1260,6 +1260,6 @@
     "skills/reanimate/SKILL.md": "6d2b044db816f6d4c2b74d5c933d071f74178c7c"
   },
   "JuneYaooo/rea-video": {
-    "skills/rea-video/SKILL.md": "31487de0354f0184b1442d9d27092a15c06f338d"
+    "skills/rea-video/SKILL.md": "5488f5568c51de86c78d31edaee821f4e86f4d77"
   }
 }

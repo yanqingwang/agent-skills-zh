@@ -199,8 +199,8 @@ one duration-packed `--ci-plan`, 10 ordinary `--ci-run` shards plus a separate
 exclusive-fixture shard, and a `--ci-verify` aggregate. CI shards still run on
 independent machines without ordering unrelated jobs. Three workflow-level
 constants in `free-tests.yml` set that size for every event: `FREE_SUITE_RUNNER`
-(`ubicloud-standard-8`), `FREE_SUITE_SHARDS` (`'10'`) and `FREE_SUITE_JOBS`
-(`'4'`, the [sub-shards](#sub-shards-inside-one-ci-job) each shard runs side by
+(`ubuntu-24.04`), `FREE_SUITE_SHARDS` (`'10'`) and `FREE_SUITE_JOBS`
+(`'3'`, the [sub-shards](#sub-shards-inside-one-ci-job) each shard runs side by
 side), which `free-plan` resolves into the shards' runner, shard count and plan.
 GSTA-203 first chose 10 × `ubicloud-standard-8` at k = 4 by a 3-run A/B against
 20 × `ubicloud-standard-4` at k = 1 (the PR that set them has the table). GST-3303
@@ -211,8 +211,11 @@ the 2026-11-23 weekly CI audit (a sample of 100 Free Tests runs from that week):
 on 16 cores, shard jobs took 2.6 min p50 against 4.4 on 8 cores, but a whole run
 only went from 6.2 to 5.8 min p50, because the macOS jobs and the final aggregate
 job set the finish, while a run's Ubicloud cost went from $0.23 to $0.31 p50.
+In December 2026, `Free Tests` moved to GitHub-hosted `ubuntu-24.04` (4 vCPU,
+16 GB RAM, free for public repositories) at 10 shards and k = 3 to stay inside
+the 20-job public concurrency cap while removing per-PR runner spend.
 A `workflow_dispatch` run may
-override them with `free_runner` (`ubicloud-standard-2`, `-4`, `-8` or `-16`),
+override them with `free_runner` (`ubuntu-24.04` or `ubicloud-standard-2`, `-4`, `-8` or `-16`),
 `free_shards` (1–40) and `free_jobs` (1–8) for runner-sizing experiments only;
 its job summary says so, and it is never cited as a PR or train Free Tests result.
 Each `free-suite` job's GitHub timeout comes from the plan, not a fixed number
@@ -1023,8 +1026,12 @@ in the CI lane's environment. It needs `UBICLOUD_API_KEY` (a project token from
 the Ubicloud console) plus `bash`, `curl`, `python3`, `ssh`, `ssh-keygen`, and
 `tar` locally.
 
-`scripts/ubicloud/ubi-runner.sh` creates the VM (`UBI_SIZE`, default
-`standard-16`; `UBI_LOCATION`, default `eu-central-h1`) and streams the
+`scripts/ubicloud/test-free.sh` invokes `scripts/ubicloud/ubi-runner.sh` with
+`-s "${UBI_SIZE:-standard-16}"` (16 vCPU by default for the full free suite;
+override with `UBI_SIZE`), while bare `scripts/ubicloud/ubi-runner.sh` creates
+`standard-4` (4 vCPU) VMs by default (`UBI_LOCATION`, default `eu-central-h1`;
+pass `-s standard-16/30/60` only when extra CPU or RAM is needed). The runner
+streams the
 checkout to it: tracked files, untracked files that are not ignored, and
 `.git`, so uncommitted edits are tested. It then runs
 `scripts/ubicloud/setup-free-suite.sh`, which mirrors the `free-suite` CI job
@@ -1058,10 +1065,11 @@ destroy, so a killed runner leaves a name to clean up. `run` and `verify` end
 with `UBICLOUD: left=<0|1|unknown> owner=<o> vm=<name> others=<n>`, checked
 against the project's VM list after teardown; anything but `left=0` turns a
 passing command into exit 1. pregate-remote.sh reads that line from the file
-named by `UBI_LEFT_FILE`, never from the command's output. No owner-age sweep runs by default (the TTL reaper
-below covers this owner's expired VMs); set
-`UBI_GC_HOURS` to a positive number (or run `gc HOURS`; `gc 0` is a no-op) to
-sweep only this owner's VMs older than that. For other commands, use the runner
+named by `UBI_LEFT_FILE`, never from the command's output. An owner-age sweep defaults to 4 hours (`UBI_GC_HOURS=4`; set `0` to disable
+while keeping the TTL reaper below, or run `gc [HOURS]`; `gc 0` is a no-op),
+destroying only this owner's TTL-less or expired VMs older than that on every
+`up` (sparing VMs still inside their declared `-t<hours>` TTL plus the
+ten-minute grace; skipped when `UBI_REAP=0`). For other commands, use the runner
 directly: `scripts/ubicloud/ubi-runner.sh run --setup <script> -- '<command>'`,
 or its `up` / `ssh` / `sync` / `pull` / `down` steps (`--help` lists them).
 
@@ -1105,7 +1113,10 @@ a fixture whose fake API creates, so `run` and `verify` execute end to end.
 `sweep [--apply] [--keep-file PATH]` is the one command that destroys other
 owners' VMs, for a host's hourly scheduled job; gstack ships no scheduler. It
 takes every `ubirun-<owner>-<epoch>-<suffix>-t<hours>` name, whatever the owner,
-whose TTL ended more than the reaper's ten-minute grace ago, and prints one
+whose effective TTL ended more than the reaper's ten-minute grace ago — capping
+unkept `-t<hours>` TTLs at `UBI_SWEEP_MAX_TTL_HOURS` (default 24; set `0` to
+disable) so VMs running past 24 hours require a keep-file entry with a future
+`until` — and prints one
 `UBI_SWEEP: candidate <location>/<name> owner=<o> ttl_ended_min=<m>` line each.
 Without `--apply`, or with `UBI_REAP=0`, it destroys nothing. With `--apply` it
 destroys each candidate through `down` in a subshell (`UBI_SWEEP: destroyed` or
@@ -1680,14 +1691,13 @@ refresh to a maintainer.
   allowlist file counts as the first allowlist. Fix a failure by splitting the
   file, then rerun `bun run test:ubicloud --record-durations`.
 - `free-durations-record.yml` (Mondays 04:00 UTC, before test-health, and on
-  dispatch) records the Linux seed on `ubicloud-standard-8` with
+  dispatch) records the Linux seed on `ubuntu-24.04` with
   `scripts/ubicloud/setup-free-suite.sh` and the Windows seed through
   `windows-free-tests.yml`'s `record_durations` path, at two workers
   (`GSTACK_FREE_JOBS=2`, 60-minute job): at four, files that pass nightly failed
-  under the load and the recording outran its old 30-minute job. The recorder stays on
-  `ubicloud-standard-8` while the free-suite shards run on `FREE_SUITE_RUNNER`
-  (`ubicloud-standard-8` at k = 4, the same two vCPUs per sub-shard); both are
-  Ubicloud standard runners. When either recording adds
+  under the load and the recording outran its old 30-minute job. The Linux
+  recorder runs on the same `ubuntu-24.04` image as `FREE_SUITE_RUNNER` (with a
+  75-minute timeout on 4 vCPUs). When either recording adds
   or drops a test file, it force-updates the `bot/free-duration-seeds` branch,
   opens or refreshes one seed PR whose body states the ratchet result, and
   dispatches Free Tests, Windows Smoke and Quality gate on it. Those
