@@ -18,7 +18,7 @@ function generateSpecialistSelection(ctx: TemplateContext): string {
   const isShip = ctx.skillName === 'ship';
   const stepSel = isShip ? '9.1' : '4.5';
   const stepMerge = isShip ? '9.2' : '4.6';
-  const nextStep = isShip ? 'Step 9.3 (cross-review dedup)' : 'Step 4.8 (adversarial review), then Step 5';
+  const nextStep = isShip ? 'Step 9.3 (cross-review dedup)' : 'Step 4.8 (edge-case audit), then Step 5';
   return `## Step ${stepSel}: Review Army — Specialist Dispatch
 
 ### Detect stack and scope
@@ -80,9 +80,9 @@ Right-size dispatch to concrete risk triggers on the changed files. Use the \`gs
 
 **If DIFF_LINES < 50:** Skip all specialists except State Machines (item 9 decides it). Print: "Small diff ($DIFF_LINES lines) — specialists skipped." Continue to Step ${stepMerge} with the core findings and an empty or State Machines-only specialist list, then the parent's Exploratory QA step and ${nextStep}. Small diffs skip fan-out, never the parent-owned smoke probes or core shared-code checks.
 
-**Pure docs diff (DIFF_LINES <= 200):** Dispatch \`0\` specialists (\`Dispatching 0 specialists: none.\`). If \`DIFF_LINES > 200\`, dispatch \`red-team\` only.
+**Pure docs diff (DIFF_LINES <= 200):** Dispatch \`0\` specialists (\`Dispatching 0 specialists: none.\`). If \`DIFF_LINES > 200\`, dispatch \`cross-cutting\` only.
 
-**Small/focused diffs (50 <= DIFF_LINES <= 300):** Dispatch ONLY specialists whose concrete risk triggers match the changed files (skip advisory-only specialists and unmatched domains). **Large diffs (DIFF_LINES > 300):** Dispatch every matched specialist below with no fan-out cap, plus \`red-team\` per \`DIFF_LINES > 200\`.
+**Small/focused diffs (50 <= DIFF_LINES <= 300):** Dispatch ONLY specialists whose concrete risk triggers match the changed files (skip advisory-only specialists and unmatched domains). **Large diffs (DIFF_LINES > 300):** Dispatch every matched specialist below with no fan-out cap, plus \`cross-cutting\` per \`DIFF_LINES > 200\`.
 
 1. **Testing** — non-doc code diff \`>= 50\` lines. Read \`${ctx.paths.skillRoot}/review/specialists/testing.md\`
 2. **Maintainability** — opt-in advisory only (\`--maintainability\` or \`--all-specialists\`; \`blocking: no\`). Read \`${ctx.paths.skillRoot}/review/specialists/maintainability.md\`
@@ -106,7 +106,7 @@ For each conditional specialist that passed scope gating, read the \`gstack-spec
 
 Print the selection:
 "Dispatching N specialists: [names]. Skipped: [names] (scope not detected). Gated: [names] (0 findings in N+ reviews)."${isShip ? '' : `
-Only names go on that line. When DIFF_LINES > 200, name \`red-team\` there too (it counts in N) and dispatch it after the others return, as Red Team dispatch below says.`}`;
+Only names go on that line. When DIFF_LINES > 200, name \`cross-cutting\` there too (it counts in N) and dispatch it after the others return, as Cross-Cutting Defensive Review dispatch below says.`}`;
 }
 
 /**
@@ -154,7 +154,7 @@ ${LEARNINGS_VERDICT}
 
 If learnings are found, include them: "Past learnings for this domain: {learnings}"
 
-4. **Defensive framing (Security specialist and the Red Team below only).** Begin the prompt with:
+4. **Defensive framing (Security specialist and the ${ctx.skillName === 'ship' ? 'Red Team' : 'Cross-Cutting Defensive Review'} below only).** Begin the prompt with:
 "${DEFENSIVE_REVIEW_FRAMING}"
 and replace its full-diff command with: "${fixtureSummaryMode(ctx.skillName === 'ship')}"
 Every other specialist, including Testing, reads the full diff with fixtures.${ctx.skillName === 'ship' ? ' In that command `<exclude>` is the `:(top,exclude,glob)` items on the reader\'s `DIFF_CMD:` line (the base policy\'s review_exclude_paths), empty when it has none; gstack-review-dispatch fills it.' : ''}
@@ -310,11 +310,11 @@ Core shared-code savings never enter this footer; explain any overlap once in th
 #### 7. Save specialist activity
 
 Compile a \`specialists\` object for ${persistRef}.
-${isShip ? 'For each specialist' : 'For DIFF_LINES < 50, keep `specialists: {}` (or `state-machines` alone when it dispatched); do not manufacture per-specialist scope records. Otherwise record each considered specialist'} (testing, maintainability, security, performance, data-migration, api-contract, design, simplification, state-machines, red-team):
+${isShip ? 'For each specialist' : 'For DIFF_LINES < 50, keep `specialists: {}` (or `state-machines` alone when it dispatched); do not manufacture per-specialist scope records. Otherwise record each considered specialist'} (testing, maintainability, security, performance, data-migration, api-contract, design, simplification, state-machines, ${isShip ? 'red-team' : 'cross-cutting'}):
 - If dispatched: \`{"dispatched": true, "findings": N, "critical": N, "informational": N}\`
 - If skipped by scope: \`{"dispatched": false, "reason": "scope"}\`
 - If skipped by gating: \`{"dispatched": false, "reason": "gated"}\`
-- If not applicable (e.g., red-team not activated): omit from the object
+- If not applicable (e.g., ${isShip ? 'red-team' : 'cross-cutting'} not activated): omit from the object
 
 Count only findings that specialist actually returned, before deduplication.
 Advisory findings COUNT in the stats \`findings\` field, not its defect counts.
@@ -335,30 +335,30 @@ function generateRedTeam(ctx: TemplateContext): string {
   const isShip = ctx.skillName === 'ship';
   const stepMerge = isShip ? '9.2' : '4.6';
   const fixFirstRef = isShip ? 'Step 9.3 dedup, then Step 9.4 Fix-First' : 'Step 5 Fix-First';
-  return `### Red Team dispatch (conditional)
+  return `### ${isShip ? 'Red Team' : 'Cross-Cutting Defensive Review'} dispatch (conditional)
 
 **Activation:** Only if DIFF_LINES > 200 OR any specialist produced a CRITICAL finding.
 
 If activated, dispatch one more subagent via the Agent tool (pass ${FOREGROUND_IF_AVAILABLE} — foreground; subagents default to background since ${CC_BACKGROUND_DEFAULT_SINCE}; ${BACKGROUND_RECOVERY})
 
-The Red Team subagent receives:
-1. The red-team checklist path \`${ctx.paths.skillRoot}/review/specialists/red-team.md\` (it reads the file)
+The ${isShip ? 'Red Team' : 'cross-cutting defensive'} subagent receives:
+1. The ${isShip ? 'red-team' : 'cross-cutting'} checklist path \`${ctx.paths.skillRoot}/review/specialists/cross-cutting.md\` (it reads the file)
 2. The merged specialist findings from Step ${stepMerge}, one line each (so it knows what was already caught)
 3. The git diff command
 
-Prompt, after the defensive framing and fixture handling from item 4 of the specialist dispatch: "You are a red team reviewer. The code has already been reviewed by N specialists
+Prompt, after the defensive framing and fixture handling from item 4 of the specialist dispatch: "You are an independent cross-cutting defensive code reviewer. The code has already been reviewed by N specialists
 who found the following issues: {merged findings summary}. Your job is to find what they
-MISSED. Read the checklist at {red-team checklist path}, list changed files with \`${diffBase(ctx)} && git diff --name-status "$DIFF_BASE"${ctx.skillName === 'ship' ? '<list-exclude>' : ''}\`, read them as that fixture handling says, and look for gaps.
+MISSED. Read the checklist at ${isShip ? '{red-team checklist path}' : '{cross-cutting checklist path}'}, list changed files with \`${diffBase(ctx)} && git diff --name-status "$DIFF_BASE"${ctx.skillName === 'ship' ? '<list-exclude>' : ''}\`, read them as that fixture handling says, and look for gaps.
 Output findings as JSON objects (same schema as the specialists), or \`NO FINDINGS\` alone, the expected result when they missed nothing. Focus on cross-cutting
 concerns, integration boundary issues, and failure modes that specialist checklists
 don't cover."
 
-Tag Red Team findings \`"specialist":"red-team"\`.
+Tag ${isShip ? 'Red Team' : 'cross-cutting'} findings \`"specialist":"${isShip ? 'red-team' : 'cross-cutting'}"\`.
 Add them to the original specialist outputs and rerun stages 1–8 of Step ${stepMerge}
 before ${fixFirstRef}; do not boost or count the earlier findings twice.
 
-If the Red Team returns NO FINDINGS, note: "Red Team review: no additional issues found."
-If the Red Team fails or times out, confirm it stopped and record its review as incomplete, just as for other specialists. ${isShip ? "Return to the parent's Exploratory QA step, then dedup and persistence; Step 9.4 cannot certify missing dispatched coverage as completed or clean." : 'Continue independent Step 4.7 QA and Step 4.8 adversarial review; Step 5.8 cannot certify missing dispatched coverage as completed or clean.'}`;
+If the ${isShip ? 'Red Team' : 'cross-cutting subagent'} returns NO FINDINGS, note: "${isShip ? 'Red Team' : 'Cross-cutting defensive'} review: no additional issues found."
+If the ${isShip ? 'Red Team' : 'cross-cutting subagent'} fails or times out, confirm it stopped and record its review as incomplete, just as for other specialists. ${isShip ? "Return to the parent's Exploratory QA step, then dedup and persistence; Step 9.4 cannot certify missing dispatched coverage as completed or clean." : 'Continue independent Step 4.7 QA and Step 4.8 edge-case audit; Step 5.8 cannot certify missing dispatched coverage as completed or clean.'}`;
 }
 
 export function generateReviewArmy(ctx: TemplateContext): string {
