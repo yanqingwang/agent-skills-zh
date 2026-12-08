@@ -3944,6 +3944,13 @@ These codes come from `bin/gstack-ci-audit` (`lib/ci-audit/*`). See [docs/ci-aud
 
 **Fix.** Break the dependency cycle at the suggested cycle_break edge with a thin interface slice first, then rerun plan.
 
+<a id="port-slice-verify-failed"></a>
+### `PORT_SLICE_VERIFY_FAILED` (exit 1)
+
+**Meaning.** Plan --verify could not find an order in which every slice passes verify_cmd and smoke_cmd under the source-line cap. (Side effects: `none`, recovery: `fix_code`, max retries: 0.)
+
+**Fix.** Read the listed items and diagnostics, then split the named file further or add a plan_hints entry (co_land or land_after) and rerun plan --verify; the cap is never raised.
+
 <a id="port-status-warn"></a>
 ### `PORT_STATUS_WARN` (exit 1)
 
@@ -4026,7 +4033,7 @@ These codes come from `bin/gstack-ci-audit` (`lib/ci-audit/*`). See [docs/ci-aud
 
 **Meaning.** This gstack-port subcommand is not shipped in this release yet. (Side effects: `none`, recovery: `rerun_upgrade`, max retries: 0.)
 
-**Fix.** Use the available PR 1 commands (init-config, schema, plan, check-slice, status, sync, audit) or run /gstack-upgrade once available.
+**Fix.** Run gstack-port --help for the commands this release ships, or run /gstack-upgrade.
 
 <a id="port-config-invalid"></a>
 ### `PORT_CONFIG_INVALID` (exit 2)
@@ -4327,6 +4334,8 @@ matching section in the crew guide.
 <a id="stop-unbound"></a>[`stop-unbound`](../crew/docs/troubleshooting.md#stop-unbound) · <a id="tasks-supersede-refused"></a>[`tasks-supersede-refused`](../crew/docs/troubleshooting.md#tasks-supersede-refused) · <a id="ubi-attach-unknown"></a>[`ubi-attach-unknown`](../crew/docs/troubleshooting.md#ubi-attach-unknown) · <a id="ubi-create-unknown"></a>[`ubi-create-unknown`](../crew/docs/troubleshooting.md#ubi-create-unknown) · <a id="ubi-recovery-required"></a>[`ubi-recovery-required`](../crew/docs/troubleshooting.md#ubi-recovery-required) · <a id="ubi-recovery-unavailable"></a>[`ubi-recovery-unavailable`](../crew/docs/troubleshooting.md#ubi-recovery-unavailable)
 
 <a id="ubi-sink-invalid"></a>[`ubi-sink-invalid`](../crew/docs/troubleshooting.md#ubi-sink-invalid) · <a id="vendored-absent-local"></a>[`vendored-absent-local`](../crew/docs/troubleshooting.md#vendored-absent-local) · <a id="vendored-absent-upstream"></a>[`vendored-absent-upstream`](../crew/docs/troubleshooting.md#vendored-absent-upstream) · <a id="vendored-fetch-failed"></a>[`vendored-fetch-failed`](../crew/docs/troubleshooting.md#vendored-fetch-failed) · <a id="vendored-manifest-invalid"></a>[`vendored-manifest-invalid`](../crew/docs/troubleshooting.md#vendored-manifest-invalid) · <a id="vendored-mismatch"></a>[`vendored-mismatch`](../crew/docs/troubleshooting.md#vendored-mismatch)
+
+<a id="built-absent-inputs"></a>[`built-absent-inputs`](../crew/docs/troubleshooting.md#built-absent-inputs) · <a id="built-absent-local"></a>[`built-absent-local`](../crew/docs/troubleshooting.md#built-absent-local) · <a id="built-absent-rebuilt"></a>[`built-absent-rebuilt`](../crew/docs/troubleshooting.md#built-absent-rebuilt) · <a id="built-failed"></a>[`built-failed`](../crew/docs/troubleshooting.md#built-failed) · <a id="built-mismatch"></a>[`built-mismatch`](../crew/docs/troubleshooting.md#built-mismatch) · <a id="built-mode"></a>[`built-mode`](../crew/docs/troubleshooting.md#built-mode) · <a id="built-not-cached"></a>[`built-not-cached`](../crew/docs/troubleshooting.md#built-not-cached)
 
 <a id="vendored-mode"></a>[`vendored-mode`](../crew/docs/troubleshooting.md#vendored-mode) · <a id="vendored-not-allowlisted"></a>[`vendored-not-allowlisted`](../crew/docs/troubleshooting.md#vendored-not-allowlisted) · <a id="vendored-unreachable"></a>[`vendored-unreachable`](../crew/docs/troubleshooting.md#vendored-unreachable) · <a id="wtree-unavailable"></a>[`wtree-unavailable`](../crew/docs/troubleshooting.md#wtree-unavailable)
 <!-- gstack:moved-crew-anchors:end -->

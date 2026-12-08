@@ -380,6 +380,13 @@ gstack_result_anchor() {
     VENDORED_NOT_ALLOWLISTED) printf '%s' 'vendored-not-allowlisted' ;;
     VENDORED_FETCH_FAILED) printf '%s' 'vendored-fetch-failed' ;;
     VENDORED_MANIFEST_INVALID) printf '%s' 'vendored-manifest-invalid' ;;
+    BUILT_MISMATCH) printf '%s' 'built-mismatch' ;;
+    BUILT_ABSENT_LOCAL) printf '%s' 'built-absent-local' ;;
+    BUILT_ABSENT_REBUILT) printf '%s' 'built-absent-rebuilt' ;;
+    BUILT_ABSENT_INPUTS) printf '%s' 'built-absent-inputs' ;;
+    BUILT_MODE) printf '%s' 'built-mode' ;;
+    BUILT_FAILED) printf '%s' 'built-failed' ;;
+    BUILT_NOT_CACHED) printf '%s' 'built-not-cached' ;;
     REVIEW_DIFF_UNREADABLE) printf '%s' 'review-diff-unreadable' ;;
     REVIEW_PLAN_STOPPED) printf '%s' 'review-plan-stopped' ;;
     REVIEW_EXCLUDE_REFERENCE) printf '%s' 'review-exclude-reference' ;;
@@ -527,6 +534,7 @@ gstack_result_anchor() {
     PORT_SLICE_OVERSIZED) printf '%s' 'port-slice-oversized' ;;
     PORT_SLICE_STRICT_MIXED) printf '%s' 'port-slice-strict-mixed' ;;
     PORT_SLICE_SCC_OVERSIZED) printf '%s' 'port-slice-scc-oversized' ;;
+    PORT_SLICE_VERIFY_FAILED) printf '%s' 'port-slice-verify-failed' ;;
     PORT_STATUS_WARN) printf '%s' 'port-status-warn' ;;
     PORT_SYNC_OVERDUE) printf '%s' 'port-sync-overdue' ;;
     PORT_SYNC_CONFLICTS) printf '%s' 'port-sync-conflicts' ;;
@@ -840,6 +848,13 @@ gstack_result_doc() {
     VENDORED_NOT_ALLOWLISTED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     VENDORED_FETCH_FAILED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     VENDORED_MANIFEST_INVALID) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    BUILT_MISMATCH) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    BUILT_ABSENT_LOCAL) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    BUILT_ABSENT_REBUILT) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    BUILT_ABSENT_INPUTS) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    BUILT_MODE) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    BUILT_FAILED) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    BUILT_NOT_CACHED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     REVIEW_DIFF_UNREADABLE) printf '%s' 'crew/docs/troubleshooting.md' ;;
     REVIEW_PLAN_STOPPED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     REVIEW_EXCLUDE_REFERENCE) printf '%s' 'crew/docs/troubleshooting.md' ;;
@@ -987,6 +1002,7 @@ gstack_result_doc() {
     PORT_SLICE_OVERSIZED) printf '%s' 'docs/troubleshooting.md' ;;
     PORT_SLICE_STRICT_MIXED) printf '%s' 'docs/troubleshooting.md' ;;
     PORT_SLICE_SCC_OVERSIZED) printf '%s' 'docs/troubleshooting.md' ;;
+    PORT_SLICE_VERIFY_FAILED) printf '%s' 'docs/troubleshooting.md' ;;
     PORT_STATUS_WARN) printf '%s' 'docs/troubleshooting.md' ;;
     PORT_SYNC_OVERDUE) printf '%s' 'docs/troubleshooting.md' ;;
     PORT_SYNC_CONFLICTS) printf '%s' 'docs/troubleshooting.md' ;;
