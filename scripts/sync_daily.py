@@ -39,11 +39,28 @@ RETRIES = 5
 def gh(*args: str, binary: bool = False) -> bytes | None:
     """gh api 调用，失败重试 RETRIES 次；最终失败返回 None。"""
     for attempt in range(1, RETRIES + 1):
-        r = subprocess.run(["gh", "api", *args], capture_output=True)
+        r = subprocess.run(["gh", "api", "--allow-escape-sequences", *args], capture_output=True)
         if r.returncode == 0:
             return r.stdout
         sys.stderr.write(f"gh api 重试 {attempt}/{RETRIES}: {args[0]} {r.stderr.decode()[:120]}\n")
     return None
+
+
+def gh_bytes(repo: str, path: str) -> bytes | None:
+    """取文件原始字节。
+
+    不用 `-H Accept: …/raw`：文件里含终端转义序列时 gh 会拒绝输出
+    （"the response contains terminal escape sequences"），于是整份文件永远刷新不了。
+    改走默认 base64 JSON 自己解码 —— 对二进制与任意字节都安全。
+    """
+    out = gh(f"repos/{repo}/contents/{path}", "--jq", ".content")
+    if out is None:
+        return None
+    import base64
+    try:
+        return base64.b64decode(out.decode().strip() or "")
+    except Exception:
+        return None
 
 
 def head_sha(repo: str) -> str | None:
@@ -72,9 +89,15 @@ def local_blob_sha(path: pathlib.Path) -> str | None:
 
 
 def fetch_raw(repo: str, upstream_path: str) -> bytes | None:
-    """按 raw 媒体类型取上游文件原始字节（支持 >1MB 大文件）。"""
-    return gh(f"repos/{repo}/contents/{upstream_path}",
-              "-H", "Accept: application/vnd.github.raw")
+    """取上游文件原始字节。
+
+    raw 媒体类型支持 >1MB 的文件；`--allow-escape-sequences` 让含 ANSI 转义序列的
+    文件（如构建产物里的 HTML）不再被 gh 拒绝。raw 失败时退回 base64 解码。
+    """
+    out = gh(f"repos/{repo}/contents/{upstream_path}", "-H", "Accept: application/vnd.github.raw")
+    if out is not None:
+        return out
+    return gh_bytes(repo, upstream_path)
 
 
 def gen_status() -> None:

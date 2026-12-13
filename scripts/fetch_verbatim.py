@@ -23,14 +23,29 @@ MANIFEST = ROOT / "data" / "manifest.json"
 
 
 def fetch(upstream_path: str, repo: str) -> bytes:
-    # raw 媒体类型：>1MB 的文件（音频/大 JSON 等）contents API 默认 base64 路径会报
-    # "too large"，raw 直返原始字节，上限 100MB；<1MB 文件行为不变。
-    out = subprocess.run(
+    # 默认 base64 路径：含终端转义序列的文件用 raw 媒体类型会被 gh 拒绝
+    # （"response contains terminal escape sequences"），base64 自己解则对任意字节安全。
+    # 注意 >1MB 的文件 contents API 会报 too large，这部分历史上走 raw，失败时回落。
+    r = subprocess.run(
         ["gh", "api", f"repos/{repo}/contents/{upstream_path}",
-         "-H", "Accept: application/vnd.github.raw"],
-        capture_output=True, check=True,
-    ).stdout
-    return out
+         "-H", "Accept: application/vnd.github.raw", "--allow-escape-sequences"],
+        capture_output=True,
+    )
+    if r.returncode == 0:
+        return r.stdout
+    # 退回 base64（>1MB 的文件 contents API 默认走这条；对任意字节安全）
+    r2 = subprocess.run(
+        ["gh", "api", f"repos/{repo}/contents/{upstream_path}",
+         "-H", "Accept: application/vnd.github.raw", "--jq", ".content"],
+        capture_output=True,
+    )
+    if r2.returncode == 0 and r2.stdout.strip():
+        import base64
+        try:
+            return base64.b64decode(r2.stdout.strip())
+        except Exception:
+            pass
+    raise RuntimeError(f"取 {repo}/{upstream_path} 失败: {(r.stderr or r2.stderr).decode()[:200]}")
 
 
 def main() -> int:
