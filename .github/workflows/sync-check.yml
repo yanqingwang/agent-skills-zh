@@ -20,6 +20,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/sync_daily.py
 
+      - name: 浏览页数据——技能清单过期检测
+        run: |
+          python3 scripts/build_site.py --check || {
+            echo "::warning::docs/site/manifest.json 已过期（技能有增删），请本地运行 python3 scripts/build_site.py 后提交"
+          }
+
       - name: 提交同步产物（HEAD 快照 / 刷新的原样件 / 同步日志）
         run: |
           git config user.name "github-actions[bot]"

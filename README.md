@@ -21,6 +21,12 @@
 
 第九、十批各新增 20 件 SKILL 汉化；遗留 WIP 落地 138 篇散文译文（已译散文 66 → 204）；第十一、十二批新增 37 件并登记 5 个新上游；第十三批补充 10 件跨角色 Skill。
 
+## 在线浏览（可切换语言）
+
+> **网页版目录**：<https://yanqingwang.github.io/agent-skills-zh/> —— 按角色筛选、搜索、分页；右上角可在**中文 / English** 间切换。
+> 英文界面按需翻译：语言表与 `translate.text()` 调用形态沿用 [Marak/translate.js](https://github.com/Marak/translate.js)，
+> 传输层换成可用的翻译服务（上游依赖的 Google AJAX 端点已下线）。生成脚本见 [scripts/build_site.py](scripts/build_site.py) 与 [scripts/site_zh2en.py](scripts/site_zh2en.py)。
+
 ## 按用户角色浏览
 
 `skills/` 目录按**你是谁、你要做什么**组织，整个目录复制即可用：

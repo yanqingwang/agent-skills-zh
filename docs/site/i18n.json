@@ -1,0 +1,12 @@
+{
+ "names": {
+  "企业职能": "Corporate Functions",
+  "ecommerce": "ECommerce",
+  "finance": "Finance"
+ },
+ "descriptions": {
+  "skills/corporate/ecommerce/competitor-price-analysis/SKILL.md": "Analysis of competitor pricing strategies and market positioning. Price maps, pricing gap identification, elasticity signal assessment, and strategic pricing optimization. Use when users inquire about competitor pricing, price analysis, pricing strategies, or competitive price research.",
+  "skills/corporate/ecommerce/dropshipping-product-research/SKILL.md": "Product selection research for dropshipping businesses. Identify profitable products with reliable suppliers, healthy profit margins, and manageable competition. Assess shipping time, return risk, and marketing feasibility.",
+  "skills/corporate/finance/alphaear-news/SKILL.md": "Extracts trending financial news, consolidated trends, and financial market forecast data. Used when users need real-time financial news, trend reports from multiple sources (Weibo, Zhihu, Wallstreetcn, etc.), or Polymarket financial market prediction data."
+ }
+}

@@ -529,3 +529,10 @@ SOFTWARE.
 - `op7418/Humanizer-zh`（21,778 星，MIT）：**中文原生**（humanizer 的既有汉化版），无需翻译，可作互链参考。
 
 > 注：各上游 LICENSE 原文以对应仓库当前版本为准，同步时如发现 License 变更，立即停止收录并在 issue 中评估影响。
+
+## Marak/translate.js（接口契约，非代码分发）
+
+`docs/site/translate-adapter.js` 复用了 [Marak/translate.js](https://github.com/Marak/translate.js) 的
+`getLangs()` 语言表（原样保留语言名→短代码映射）与 `translate.text(lang, text, callback)` 的调用形态。
+该仓库**未提供 LICENSE**（GitHub API `license: null`），其浏览器实现依赖的 Google AJAX Language API 已于 2011 年下线，
+因此本项目**未复制其源代码**，仅沿用可公开观察的接口契约，传输层由本站自行实现（MyMemory 免费接口，可用 `window.translateService` 替换）。
