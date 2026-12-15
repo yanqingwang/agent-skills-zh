@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.111.7.0] - 2026-12-14
+
+- **Batch release-gate note reads and hydrate notes on partial clones.** `releaseRecords()` now reads note blobs in bounded `git cat-file --batch --buffer` calls with strict byte-framing, identity, type, size, order, and EOF verification instead of spawning one `git cat-file blob` process per note; `fetchNotes()` fetches note blobs without a blob filter on partial clones (`filter: blob:none`) to avoid per-blob promisor round-trips; and `verifyReleaseStampCommit()` passes normalized `changelog_fragments.dir` into `classifyRelease()`.
+
+- **Route trusted Linux `free-suite` shards back to `ubicloud-standard-8` with fail-closed fork protection.** Restores `FREE_SUITE_RUNNER: ubicloud-standard-8` (at `FREE_SUITE_JOBS: '4'`) for trusted same-repository pull requests and `main` pushes in `.github/workflows/free-tests.yml`, resolves the runner before `actions/checkout` with a matching guard in `free-suite`'s `runs-on` expression so unmodified untrusted or fork pull requests (including deleted/empty head repositories, unknown events, or PR-edited planning scripts) fail closed onto free GitHub-hosted `ubuntu-24.04`, keeps the diagnostic `workflow_dispatch` `free_runner: ubuntu-24.04` override (marked `sizing_experiment`; change `FREE_SUITE_RUNNER` for shipping fallback), and keeps all lightweight jobs and other workflows on `ubuntu-24.04`.
+
+- **Accept carried review passes bound to the current tree**: Allow review eligibility checks to accept a review pass bound to either the current tree or the verified carried tree after clean plain-docs or changelog edits, while keeping third trees, split-tree rows, invalid carries, dirty worktrees, and unreviewed code edits blocked.
+
+- **Allow clean reruns to ship after stopped or abandoned runs**: Match multi-line `abandoned`, `stop`, and `voided` shipping history entries by non-empty run ID so earlier closed or superseded runs no longer block a later clean commit, while keeping unclosed runs, missing IDs, same-commit stops, incomplete reviews, and malformed history entries blocked.
+
+## [1.111.6.0] - 2026-12-14
+
+- **Faster, better-balanced Free Tests CI shards and cache hygiene.** `packShardsByDuration` now uses stratified packing for Linux/sub-shard runs (keeping joint LPT for budget-bounded Windows plans), `free-tests.yml` runs 4 sub-shards per 4-vCPU `ubuntu-24.04` runner, PR runs restore the shared `linux-bun` cache read-only (saving only on `main` pushes to avoid evicting Playwright and apt caches), offline `dpkg` installs pass `--force-unsafe-io`, and cached-package shards skip redundant `apt-get install` after verifying all required packages and binaries are present.
+
+- **Pre-gate diff guard now warns when a pull request runs a subprocess once per item in a loop:** New or edited loops and concurrent `Promise.all` / worker-pool batches that invoke a subprocess sink directly, through a 1–2 hop same-file wrapper, or via an injected `git`/`gh` runner now surface an advisory warning naming the line, call chain, and a batching alternative (such as `git cat-file --batch --buffer`) without blocking merge. Small fixed-length or retry loops, test files, batched single invocations, and lines waived with `diff-guard-ok: <reason>` pass without warnings.
+
+- **Carry post-review changelog fragments across ship receipts without version bumps**: In repositories using `changelog_fragments` where PRs do not bump a version file, adding or updating a valid flat `changelog.d/*.md` fragment after review now carries cleanly across ship receipts when the product diff is unchanged, matching `gstack-ship-release` metadata routing—while keeping secret and credential scanning active and continuing to fail closed on symlinks, executables, gitlinks, shebangs, path traversal, invalid or already-landed fragments, and accompanying code, prompt, or non-metadata docs changes.
+
+- **Decoupled scheduled release gates and release cuts from concurrent main merges.** Reconcile open release gates before selecting new work (even with `--sha`), gate only positively verified release-stamp commits when `changelog_fragments` is configured, validate and check out pinned `expected_sha` revisions across every `evals.yml` job, and reject unstamped release candidates carrying `changelog.d/*.md` fragments fail-closed in `release-cut`.
+
+- **Match quarantined review reruns and multi-bullet non-blocking notes**: Fix review stage tracking so quarantined rerun readers (`<reader>#2`) match completed attempt-2 results without accepting voided, quarantined, or missing runs; and fix multi-bullet finding parsing so non-blocking `FIXABLE` notes with `Severity: Low` and `Blocks: no` stay a single non-blocking item (including safe hash-verified reconciliation for already-saved review runs) while keeping genuine blocking findings strictly enforced.
+
+- Fix six false two-round review cap lockouts during `/gstack-ship`: allow fully ruled-dispositioned round-2 passes to advance to Step 11 voices and write a ship receipt, normalize non-canonical `--pass` IDs and deduplicate single-round stub history, avoid counting zero-reader pre-dispatch aborts or cancelled zero-reader passes, honor an explicitly authorized read-only final verification pass without adding fix-round churn, and prevent stopped or commit-moved review rows from stealing historical voice blockers.
+
+## [1.111.5.0] - 2026-12-14
+
+- **Do not burn the one-pass broad docs audit cap on stale or uncompleted attempts**: `gstack-docs-candidate result` now verifies that a broad documentation audit echoed a spawned session marker, actually reviewed documentation when blocked, and still matches its Prepare snapshot (unchanged HEAD/index and changed paths equal to `files_updated`) before recording broad-audit completion—preventing stale-input or missing-marker attempts from falsely triggering `DOCS_BROAD_AUDIT_CAP_REACHED` or forcing Attempt 2 into narrow `--verify-of` verification instead of a fresh broad re-audit.
+
+- Route Capy engineering threads, bounded bug fixes, and production review roles to `google/gemini-4-neon` (`xhigh`) without automatic GPT-6.3 Astra selection or silent Astra/Sol fallback, and route `cyber_policy` outside-voice retries in `gstack-review-dispatch` (`planCyberRetry`) to `anthropic/claude-opus-5-5` instead of falling back to GPT-6.3 Astra.
+
+- Let branches that hit the two-round review cap complete a targeted follow-up check and finish shipping once the owner approves every open finding and post-review file edit on a clean working tree, while continuing to block unapproved blockers, unapproved file edits, missing required targeted checks, dirty working trees, and third full review rounds.
+
+- **Scope unchanged-number docs checks to claim-bearing sentences**: When a post-review docs edit updates unrelated sentences on a multi-sentence bullet that already contains an unchanged numeric claim (such as `(1.4 s)`), the docs classifier now compares ordered claim signatures and subject-swap checks per claim-bearing prose sentence instead of across the whole line—keeping edits that add lead-in sentences, semicolons in sibling sentences, ordinary wording, or backticked non-claim UI labels plain while still failing closed on claim-sentence edits, semicolon-qualified statistic/polarity changes, unquoted prose count changes, data files and Markdown tables, same-sentence or cross-sentence swaps, currency claims, duplicated claim sentences, or new numeric claims in sibling sentences.
+
 ## [1.111.4.0] - 2026-12-14
 
 - Accept a standard root `CITATION.cff` file in pre-ship root-file and docs checks without flagging it as a stray file or missing test coverage, while still rejecting wrong-case or other root `.cff` files and running any test that reads `CITATION.cff`.
