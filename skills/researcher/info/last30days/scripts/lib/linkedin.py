@@ -588,6 +588,14 @@ def _is_valid_linkedin_profile_url(url: Any) -> bool:
     return True
 
 
+def _subject_profile_url(items: List[Dict[str, Any]], topic: str, person_url: str | None) -> str:
+    """The pinned person profile when a person run supplied one, else the
+    post author whose name matches the topic."""
+    if person_url is not None:
+        return person_url if _is_valid_linkedin_profile_url(person_url) else ""
+    return _best_author_match(items, topic)
+
+
 def _best_author_match(items: List[Dict[str, Any]], topic: str) -> str:
     """Return the profile URL of the post author whose name matches the topic.
 
@@ -686,8 +694,15 @@ def enrich_articles(
     token: str,
     from_date: str | None = None,
     to_date: str | None = None,
+    *,
+    person_url: str | None = None,
 ) -> List[Dict[str, Any]]:
     """Surface a person's LinkedIn articles as high-signal items.
+
+    ``person_url`` is the profile a person run already confirmed: it is read
+    instead of guessing from post authors, and "" (a person run with no
+    confirmed profile) reads nothing, so a same-name author is never taken
+    for the subject.
 
     Bounded: fires only on person topics (a returned post author matches the
     topic) and makes at most ONE profile API call. No-ops gracefully when
@@ -696,7 +711,7 @@ def enrich_articles(
     clean_token, token_err = auth_safety.normalize_header_token(token)
     if token_err or not clean_token:
         return []
-    profile_url = _best_author_match(items, topic)
+    profile_url = _subject_profile_url(items, topic, person_url)
     if not profile_url:
         return []
     _log(f"Person topic — enriching articles from {profile_url}")
@@ -711,8 +726,8 @@ def enrich_articles(
 
 # --- treg backend ---------------------------------------------------------
 #
-# Without a ScrapeCreators key, TREG_API_KEY runs the keyword search on treg's
-# anyapi post search. Its rows are remapped into the shape
+# Without a ScrapeCreators key, TREG_API_KEY runs the keyword search on treg,
+# which picks the provider. Its rows are remapped into the shape
 # parse_linkedin_response already reads, so the parser, normalization and
 # relevance scoring downstream stay shared. One call per search: the endpoint
 # takes the same coarse date buckets, and the caller's exact window is still
@@ -743,15 +758,15 @@ def treg_date_posted(
 
 
 def _treg_row(row: Dict[str, Any]) -> Dict[str, Any]:
-    """An anyapi post row in the shape parse_linkedin_response reads."""
+    """A routed treg post row in the shape parse_linkedin_response reads."""
     return {
-        "id": row.get("id"),
+        "id": row.get("url"),
         "url": row.get("url"),
         "text": row.get("text"),
-        "author": {"name": row.get("authorName") or "", "url": row.get("authorUrl") or ""},
-        "datePublished": treg.iso_date_from_epoch(row.get("createdUtc")),
-        "likes": row.get("reactionCount"),
-        "comments": row.get("commentCount"),
+        "author": {"name": row.get("author_name") or "", "url": row.get("author_url") or ""},
+        "datePublished": row.get("posted_at"),
+        "likes": row.get("reactions"),
+        "comments": row.get("comments"),
     }
 
 
@@ -802,15 +817,16 @@ def enrich_author_posts_treg(
     to_date: str | None = None,
     *,
     deadline_monotonic: float | None = None,
+    person_url: str | None = None,
 ) -> List[Dict[str, Any]]:
-    """The treg stand-in for ``enrich_articles``.
+    """The treg stand-in for ``enrich_articles``, with the same ``person_url``.
 
     Same rule: fires only when a returned post's author name matches the
     topic, and makes at most ONE call, reading that author's recent posts.
     Their own in-window posts come back as items (reshares skipped, items
     already present skipped), a ``/pulse/`` URL flagged as an article.
     """
-    profile_url = _best_author_match(items, topic)
+    profile_url = _subject_profile_url(items, topic, person_url)
     if not profile_url:
         return []
     handle = treg.handle_from_url(profile_url)

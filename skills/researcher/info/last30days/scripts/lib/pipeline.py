@@ -64,6 +64,7 @@ from . import (
     permission_preflight,
     perplexity,
     person,
+    person_background,
     person_linkedin,
     pinterest,
     planner,
@@ -2908,6 +2909,40 @@ def _scoped_fetch_memo(fn: Callable[..., schema.Report]) -> Callable[..., schema
     return _wrapped
 
 
+def _subquery_stream_topic(
+    topic: str,
+    subquery: schema.SubQuery,
+    plan: schema.QueryPlan,
+    person_ctx: Any = None,
+) -> str:
+    """The topic a source searches for one subquery.
+
+    Most sources search the run topic, not the subquery's search text, so
+    their query expanders see the user's own words. In a person run that
+    topic is the person's name, which turned a planned company subquery
+    ("Weber grills company news") into one more search for the name, and a
+    pre-meeting brief came back with no company news at all. A person-run
+    subquery that does not name the person searches its own text instead;
+    the person-identity gate still decides what is kept.
+    """
+    if not getattr(plan, "person_run", False):
+        return topic
+    query = " ".join(str(subquery.search_query or "").split())
+    if not query:
+        return topic
+    name = str(getattr(person_ctx, "full_name", "") or topic)
+    name_tokens = re.findall(r"\w+", name.casefold())
+    if not name_tokens:
+        return topic
+    query_tokens = set(re.findall(r"\w+", query.casefold()))
+    # A person subquery names the whole person ("Heston Liebowitz Weber").
+    # The surname alone is not enough: a company can share it ("Dyson
+    # vacuum review" on a James Dyson run).
+    if all(token in query_tokens for token in name_tokens):
+        return topic
+    return query
+
+
 @_scoped_fetch_memo
 def run(
     *,
@@ -3641,6 +3676,7 @@ def run(
         stack.enter_context(podcasts.vtt_fast_fail_scope())
         executor = stack.enter_context(_abandoning_executor(max_workers=max_workers))
         for subquery in plan.subqueries:
+            stream_topic = _subquery_stream_topic(topic, subquery, plan, person_ctx)
             for source in subquery.sources:
                 if source not in available:
                     continue
@@ -3752,7 +3788,7 @@ def run(
                         rate_limited_sources=rate_limited_sources,
                         rate_limit_lock=rate_limit_lock,
                         web_backend=web_backend,
-                        raw_topic=topic,
+                        raw_topic=stream_topic,
                         subreddits=subreddits,
                         tiktok_hashtags=tiktok_hashtags,
                         tiktok_creators=tiktok_creators,
@@ -3844,7 +3880,7 @@ def run(
                         rate_limited_sources=rate_limited_sources,
                         rate_limit_lock=rate_limit_lock,
                         web_backend=web_backend,
-                        raw_topic=topic,
+                        raw_topic=_subquery_stream_topic(topic, subquery, plan, person_ctx),
                         subreddits=subreddits,
                         tiktok_hashtags=tiktok_hashtags,
                         tiktok_creators=tiktok_creators,
@@ -4235,8 +4271,10 @@ def run(
         person_ctx.first_party_in_window = _first_party_in_window(
             items_by_source, x_handle=x_handle, github_person=_github_person_done,
             from_date=from_date, to_date=to_date,
+        ) + _settle_feed_posts(
+            person_ctx, items_by_source.get(PERSON_POSTS_SOURCE, []),
+            from_date=from_date, to_date=to_date,
         )
-        bundle.artifacts["person_profile"] = person_ctx.to_dict()
     retained_poly = items_by_source.get("polymarket", [])
     poly_eids = fusion.polymarket_event_ids_by_url(
         (
@@ -4391,6 +4429,25 @@ def run(
     clusters = diversify_clusters(
         cluster_candidates(ranked_candidates, plan), ranked_candidates, plan,
     )
+    if getattr(plan, "person_run", False):
+        clusters = _cap_person_amazon_clusters(clusters)
+    if person_ctx is not None:
+        # Background runs after ranking, so a page it keeps is never ranked,
+        # and the person artifact is written only once it has finished.
+        if not mock and person_background.should_run(
+            person_ctx, person_background.window_items(ranked_candidates),
+        ):
+            try:
+                person_ctx.background = person_background.read_background(
+                    person_ctx, config=config, to_date=to_date,
+                    deadline=person_background.allowance_deadline(config, finalization_deadline),
+                )
+            except Exception as exc:  # noqa: BLE001 - the background lane never fails the run
+                log.source_log(
+                    "Person", f"background lane failed: {type(exc).__name__}", tty_only=False,
+                )
+                person_ctx.background = {"status": person_background.NOT_CHECKED, "pages": []}
+        bundle.artifacts["person_profile"] = person_ctx.to_dict()
     warnings = _warnings(items_by_source, ranked_candidates, bundle.errors_by_source, degraded_by_source)
     # One-sided entity coverage is a reporting warning, not a source failure:
     # marking the source PARTIAL would trip LAST30DAYS_STRICT_EXIT on runs that
@@ -4909,6 +4966,14 @@ def _apply_reddit_stream_keepers(
             for item in sorted(items, key=_x_raw_engagement, reverse=True)
             if _x_post_qualifies(item, entity, floor)
         ][: max(1, limit // 2)]
+    elif source == "amazon":
+        # The review pull already chose (and paid for) these products, but
+        # local ranking can sort a reviewed listing below the cut, losing
+        # its buyer quotes. Hold their slots.
+        keepers = [
+            item for item in items
+            if (item.metadata or {}).get("top_comments")
+        ]
     else:
         return kept
     keeper_ids = {id(item) for item in keepers}
@@ -6058,6 +6123,23 @@ def _fetch_person_posts(
     return in_window, artifact
 
 
+#: Most Amazon product clusters a person run ranks. Products are context for a
+#: person brief, not the lead: the rest stay in the per-source evidence.
+PERSON_AMAZON_CLUSTER_CAP = 2
+
+
+def _cap_person_amazon_clusters(clusters: list[schema.Cluster]) -> list[schema.Cluster]:
+    """In a person run, rank every other cluster first, then at most
+    PERSON_AMAZON_CLUSTER_CAP Amazon-only clusters. Amazon items bypass the
+    relevance check, so uncapped they outscore the person's own posts and
+    their company's news. Non-person runs keep the full Amazon lane."""
+    amazon = [c for c in clusters if schema.is_amazon_only_cluster(c)]
+    if not amazon:
+        return clusters
+    others = [c for c in clusters if not schema.is_amazon_only_cluster(c)]
+    return others + amazon[:PERSON_AMAZON_CLUSTER_CAP]
+
+
 def _merged_person_anchors(plan_anchors: list[str], person_anchors: list[str]) -> list[str]:
     """The plan's anchors followed by the person's, each once, ignoring case."""
     merged: list[str] = []
@@ -6094,6 +6176,33 @@ def _first_party_in_window(
     if github_person:
         count += sum(in_window(item) for item in items_by_source.get("github", []))
     return count
+
+
+def _settle_feed_posts(
+    person_ctx: person.PersonContext,
+    linkedin_items: list[schema.SourceItem],
+    *,
+    from_date: str,
+    to_date: str,
+) -> int:
+    """Settle the person's authored feed posts once both post lanes are done.
+
+    Each URL is kept once, and a feed post that is also one of the LinkedIn
+    posts (in the window or older) is dropped. Every kept post is marked
+    ``in_window`` against the requested window. Returns how many are in it.
+    """
+    taken = {item.url for item in linkedin_items if item.url}
+    taken |= {str(post.get("url") or "") for post in person_ctx.older_posts if post.get("url")}
+    settled: list[dict] = []
+    for post in person_ctx.feed_posts:
+        url = str(post.get("url") or "")
+        day = str(post.get("date") or "")[:10]
+        if not url or not day or url in taken:
+            continue
+        taken.add(url)
+        settled.append({**post, "in_window": from_date <= day <= to_date})
+    person_ctx.feed_posts = settled
+    return sum(post["in_window"] for post in settled)
 
 
 def _rejected_job_keys(
@@ -6807,6 +6916,17 @@ def _reddit_timeout_artifact() -> dict[str, Any]:
     return _outcome_artifact(
         health.TIMEOUT, "Reddit ran out of search time before it found threads",
     )
+
+
+def _pinned_person_profile(config: dict[str, Any] | None) -> str | None:
+    """The LinkedIn profile a person run confirmed, "" for a person run
+    without one, or None when this is not a person run."""
+    person_ctx = (config or {}).get("_person")
+    if person_ctx is None:
+        return None
+    if person_ctx.identity_usable:
+        return person_ctx.linkedin_url or ""
+    return ""
 
 
 def _result_outcome_artifact(source: str, result: Any) -> dict[str, Any]:
@@ -9596,7 +9716,7 @@ def _retrieve_stream_impl(
             )
             items += linkedin.enrich_author_posts_treg(
                 items, raw_topic or topic, config, from_date=from_date, to_date=to_date,
-                deadline_monotonic=li_deadline,
+                deadline_monotonic=li_deadline, person_url=_pinned_person_profile(config),
             )
             return items, _result_outcome_artifact(source, result)
         result = linkedin.search_linkedin(
@@ -9612,7 +9732,8 @@ def _retrieve_stream_impl(
         # Articles never appear in post search — surface them (high signal)
         # via a bounded profile-enrichment lane on person topics.
         items += linkedin.enrich_articles(
-            items, raw_topic or topic, token, from_date=from_date, to_date=to_date
+            items, raw_topic or topic, token, from_date=from_date, to_date=to_date,
+            person_url=_pinned_person_profile(config),
         )
         return items, _result_outcome_artifact(source, result)
     if source == "hackernews":
@@ -9761,10 +9882,8 @@ def _retrieve_stream_impl(
         # The search keyword is model-supplied and may differ from the topic
         # ("Matt Van Horn" searches "June Oven"), so it keys off the stable
         # research topic rather than the narrowed per-subquery search_query.
-        keyword = (
-            str((config or {}).get("_amazon_query") or "").strip()
-            or raw_topic or topic or subquery.search_query
-        )
+        explicit_keyword = str((config or {}).get("_amazon_query") or "").strip()
+        keyword = explicit_keyword or raw_topic or topic or subquery.search_query
         domain = amazon.configured_domain(config)
         amazon_backend = amazon.run_backend(config)
         if amazon_backend == amazon.TREG:
@@ -9775,6 +9894,14 @@ def _retrieve_stream_impl(
         else:
             result = amazon.search_products(keyword, domain=domain, config=config)
         products = amazon.parse_search_response(result, keyword, domain=domain)
+        if explicit_keyword:
+            # The caller named the product, so these listings are the
+            # subject's buyer evidence even though they never name a person
+            # or a parent company (Ninja listings under SharkNinja). The
+            # person-identity gate reads this mark; a keyword derived from
+            # the topic leaves it unset and the gate stays closed.
+            for product in products:
+                product["keyword_explicit"] = True
         artifact = _result_outcome_artifact(source, result)
 
         # Skip enrichment when called from thin retry (_retry_thin_sources) to
