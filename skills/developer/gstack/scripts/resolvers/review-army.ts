@@ -27,7 +27,7 @@ const LIGHT_RELIABILITY_SPECIALIST_BLOCK = [
   '',
   'Required fields: severity, confidence, path, category, summary, specialist.',
   'Optional: line, fix, fingerprint, evidence, test_stub, advisory, evidence_paths, helper_target, cause.',
-  'CRITICAL means a test that would fail, a production break, wrong behavior, or silent data corruption or loss; everything else is INFORMATIONAL.',
+  'CRITICAL ALWAYS hard-blocks for credible catastrophic or one-way harm (data corruption/loss, security/privacy/authority breach, broken tests/install/invariants, or a production break); bounded reversible non-security behavior bugs ship with known issues and recorded follow-up, and optional/informational notes stay INFORMATIONAL (note-only; severity labels alone never veto release).',
   CONCRETE_HARM_BAR,
   'A defect the diff causes but that shows elsewhere (a caller broken by a changed signature, a consumer of a removed export) keeps the victim as `path` and names the changed line in `cause`: {\\"cause\\":{\\"path\\":\\"file\\",\\"line\\":N}}. Without it the finding reads as pre-existing code.',
   '',
@@ -374,8 +374,7 @@ The ${isShip ? 'Red Team' : 'cross-cutting defensive'} subagent receives:
 3. The git diff command
 
 Prompt, after the defensive framing and fixture handling from item 4 of the specialist dispatch: "You are an independent cross-cutting defensive code reviewer. The code has already been reviewed by N specialists
-who found the following issues: {merged findings summary}. Your job is to find what they
-MISSED. Read the checklist at ${isShip ? '{red-team checklist path}' : '{cross-cutting checklist path}'}, list changed files with \`${diffBase(ctx)} && git diff --name-status "$DIFF_BASE"${ctx.skillName === 'ship' ? '<list-exclude>' : ''}\`, read them as that fixture handling says, and look for gaps.
+who found the following issues: {merged findings summary}. Check whether any concrete cross-category or integration defect was missed. Read the checklist at ${isShip ? '{red-team checklist path}' : '{cross-cutting checklist path}'}, list changed files with \`${diffBase(ctx)} && git diff --name-status "$DIFF_BASE"${ctx.skillName === 'ship' ? '<list-exclude>' : ''}\`, read them as that fixture handling says, and look for gaps.
 Output findings as JSON objects (same schema as the specialists), or \`NO FINDINGS\` alone, the expected result when they missed nothing. ${CONCRETE_HARM_BAR} Focus on cross-cutting
 concerns, integration boundary issues, and failure modes that specialist checklists
 don't cover."
