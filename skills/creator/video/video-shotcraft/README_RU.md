@@ -308,7 +308,7 @@ CLI поиска и загрузки Video Shotcraft реализован нез
 
 Чтобы присоединиться к AI-сообществу Vincent, отсканируйте QR-код ниже в WeChat и добавьте «宇宙常数» в контакты. Затем с этого аккаунта вас пригласят в группу для обсуждения приложений ИИ, программирования и создания видео.
 
-<a href="assets/wechat-group.png?v=contact-eb806142"><img src="assets/wechat-group.png?v=contact-eb806142" alt="QR-код для добавления 宇宙常数 в контакты WeChat" width="400"></a>
+<a href="assets/wechat-group.png?v=contact-eb806142-v2"><img src="assets/wechat-group.png?v=contact-eb806142-v2" alt="QR-код для добавления 宇宙常数 в контакты WeChat" width="400"></a>
 
 Этот QR-код добавляет контакт, а не открывает прямое вступление в группу. На телефоне сохраните изображение и выберите его из альбома в функции сканирования WeChat.
 

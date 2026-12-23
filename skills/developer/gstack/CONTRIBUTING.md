@@ -206,7 +206,8 @@ the new defaults.
 
 | I want to… | Command | Cost / time | Needs |
 |---|---|---|---|
-| Check an ordinary edit quickly | `bun run test:quick` | Free, about a minute | Bun 1.4.2 |
+| Check an ordinary edit quickly | `bun run test:quick` | Free, 5 to 8 minutes on 4 CPUs | Bun 1.4.2 |
+| Check a branch before you push it | `bun run test:before-push` (after a red run, add the test files that failed; `--minutes <n>` allows more time) | Free, 10 to 12 minutes on 4 CPUs | Bun 1.4.2, dependencies installed, skill docs generated |
 | Run fast targeted behavioral regression checks | `bun run test:regression-fast` (add `--list`, a filter like `4995`, or `--root <dir>`) | Free, ~17 s (6 contract files, 24 tests; targeted feedback only — not equivalent to `bun run test` or CI) | Bun 1.4.2 |
 | Run one free test file while repairing | `bun test <file>` | Free, seconds | Never bare `bun test` for the suite |
 | Run full free acceptance before publishing | `bun run test` | Free, a few minutes | Bun 1.4.2 |
@@ -420,7 +421,9 @@ reproduce known failures with focused checks, verify adjacent source and
 generation contracts, then run the affected and remaining required selected
 evaluations. Finish review fixes and release preparation before running the
 full free suite once on the frozen code. During repairs, focused checks replace
-a full-suite run before every commit.
+a full-suite run before every commit. Before every push, run
+`bun run test:before-push`, and fix every known review and CI failure in that
+one push.
 
 ### Tier 1: Static validation (free)
 
@@ -642,7 +645,7 @@ A GitHub Action (`.github/workflows/skill-docs.yml`) generates all hosts on push
 
 Supply-chain gates run alongside it:
 
-- **Quality gate** (`.github/workflows/quality-gate.yml`, every PR and push) — scans the diff's added lines for credentials using gstack's own redact engine (`.github/scripts/gate-secret-scan.mjs`). HIGH findings fail the job; MEDIUM findings surface as an advisory count. Fails closed if the scan can't produce a report. Also runs ShellCheck on the setup/build boundaries, and gates the `## [Unreleased]` block of `CHANGELOG.md` with `bin/gstack-prose-lint CHANGELOG.md --unreleased --gate` (autopilot vocabulary, "not just X, but Y" and the other tells it names; a stamped or absent block passes; fixes in [docs/troubleshooting.md](docs/troubleshooting.md#prose-lint-found)).
+- **Quality gate** (`.github/workflows/quality-gate.yml`, every PR and push) — scans the diff's added lines for credentials using gstack's own redact engine (`.github/scripts/gate-secret-scan.mjs`). HIGH findings fail the job; MEDIUM findings surface as an advisory count. Fails closed if the scan can't produce a report. Also runs ShellCheck on the setup/build boundaries, where an error fails the job. A last step, `bin/gstack-prose-lint CHANGELOG.md --unreleased --annotate`, only warns about wording in the `## [Unreleased]` block of `CHANGELOG.md` (autopilot vocabulary, "not just X, but Y" and the other tells it names; fixes in [docs/troubleshooting.md](docs/troubleshooting.md#prose-lint-found)).
 - **Dependency review** (`.github/workflows/dependency-review.yml`) — reviews dependency changes on PRs that touch `package.json` or `bun.lock` files and fails on high or critical advisories. It and the weekly OSV scan are the dependency gates.
 - **OSV scanner** (`.github/workflows/osv-scanner.yml`) — weekly vulnerability scan against the OSV database. Config lives in `.osv-scanner.toml` and is loaded via an explicit `--config` flag (OSV does not auto-discover that filename); every ignore entry needs a reason and an `ignoreUntil` expiry, enforced by `test/osv-config-wiring.test.ts`. A failed main scan upserts the tracking issue "OSV scanner: vulnerable dependency needs triage" and a clean scan closes it; `test/osv-ignore-expiry.test.ts` fails 14 days before any `ignoreUntil`, so an expiring suppression surfaces in a PR.
 - **Weekly test health** (`.github/workflows/test-health.yml`, Mondays and on dispatch) — runs `bun run test:health --since-days 7 --enforce`. It fails when a free test file flakes in more than 5% of at least 20 main runs or more than 5 free files are missing from the duration seed, upserts one tracking issue on failure and closes it only when every previously failing check has evidence and passes. Metrics it cannot read print "unavailable: <reason>; next: <step>" and never fail the run.
@@ -786,7 +789,7 @@ Each host config (`hosts/*.ts`) controls:
 | Paths | `~/.claude/skills/gstack` vs `$GSTACK_ROOT` |
 | Tool names | "use the Bash tool" vs same (Factory rewrites to "run this command") |
 | Hook skills | `hooks:` frontmatter vs inline safety advisory prose |
-| Suppressed sections | GBrain blocks vs GBrain blocks and Review Army; Codex retains outside-review sections routed to Claude Code |
+| Suppressed sections | GBrain blocks on both; Codex routes outside-review sections to Claude Code |
 | Model overlay | `claude` vs `gpt` (per-host `defaultModel`; `--model` or, at setup time, the Codex `config.toml` model overrides) |
 | Metadata file | none vs `agents/openai.yaml` beside each skill (`generation.generateMetadata`); its `default_prompt` is the template's `codex_default_prompt:` frontmatter key, else `Use <name> for this task.` The key is generator input only and appears in no host's SKILL.md render |
 
@@ -853,6 +856,7 @@ When Conductor creates a new workspace, `bin/dev-setup` runs automatically. It d
 
 ## Things to know
 
+- **No review may be limited by round count** (the maintainer's decision, December 23, 2026). Never add a maximum, a default, a score, a budget or an approval that stops a review because of how many rounds have run or how many findings they closed. A loop ends when nothing serious is open or the code hasn't changed since its last review.
 - **SKILL.md files are generated.** Edit the `.tmpl` template, not the `.md`. Run `bun run gen:skill-docs` to regenerate. The same run generates `review/design-checklist.md` from `lib/design-catalog.ts`, `lib/dom-dump.js` from `lib/dom-dump-script.ts` and `docs/context-bill.md` (rendered by `lib/context-bill.ts` from the skill tree and `docs/context-bill-measured.json`): edit those sources, never the generated files (`test/design-checklist-sync.test.ts` and `test/context-bill-doc.test.ts` fail on drift). Tier 2+ skills also get a generated `sections/preamble.md`, the shared preamble rendered by `scripts/resolvers/preamble-hoist.ts`: change the preamble resolvers, never that file.
 - **TODOS.md is the unified backlog.** Organized by skill/component with P0-P4 priorities. `/gstack-ship` auto-detects completed items. All planning/review/retro skills read it for context.
 - **Browse, make-pdf, design, and `lib/` source changes need a rebuild.** If you touch `browse/src/*.ts`, `make-pdf/src/*.ts`, `design/src/*.ts`, or anything under `lib/` (the canonical `claude-bin.ts`, `error-handling.ts`, and `aside-render.ts` the binaries embed, plus `design-catalog.ts`, whose `MOCKUP_NEVER_NAMES` the design binary's mockup prompt embeds; `browse/src` re-exports the first three), run `bun run build`. `./setup` makes the same call on its own: it rebuilds when any of the three binaries is missing or when those sources, `package.json`, or `bun.lock` are newer than the browse binary (`test/setup-needs-build.test.ts` pins the decision).
@@ -1099,7 +1103,7 @@ executable and parse without syntax errors.
 Write the pull request title as what changed for someone using gstack, in everyday words, for example
 "Stop gstack from hitting GitHub's rate limit while it waits on PRs". Skip `type(scope):` prefixes, and if
 you reference an issue, put it at the end in parentheses. The "Plain title" check on every pull request
-names any word it refuses; editing the title reruns it. The full rule is in
+warns about any word it names and still passes; editing the title reruns it. The full rule is in
 [docs/ship-policy.md](docs/ship-policy.md#plain-titles).
 
 When you're happy with your skill edits:
