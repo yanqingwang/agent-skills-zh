@@ -1,147 +1,165 @@
-> **中文汉化版** · 上游：[garrytan/gstack](https://github.com/garrytan/gstack) · 原文件：`skills/developer/gstack/autoplan/DRIVER.md` · License: MIT
-> 翻译日期：2026-11-13 · 同步状态：上游 HEAD（2026-11-13 快照）· AI 辅助翻译 + 人工校对
-> 术语以 [GLOSSARY.md](../../../../GLOSSARY.md) 为准；代码块、命令与 frontmatter 字段名保持原文。本文件为翻译作品，非上游官方中文版。
-
 <!-- AUTO-GENERATED from autoplan/DRIVER.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->
-# /autoplan driver：由父代理运行评审循环
+> **中文汉化版** · 上游：[garrytan/gstack](https://github.com/garrytan/gstack) · 原文件：`autoplan/DRIVER.md` · License: MIT
+> 翻译日期：2026-12-27 · 同步状态：上游 HEAD（2026-12-27 快照）· AI 辅助翻译 + 人工校对
+> 术语以 [GLOSSARY.md](../../../../GLOSSARY.md) 为准；代码块、命令与 frontmatter 字段名保持原文。本文件为翻译作品，非上游官方中文版。
 
-当你（任意宿主上的父代理）通过 `gstack-autoplan` 驱动一次无人值守的 /autoplan 运行时，读本文件而不是
-`autoplan/SKILL.md`：评审人是你要派发的 subagent，runner 负责保存状态。命令位于 `<root>/bin/`，其中 `<root>` 是
-容纳本 `autoplan/` 目录的文件夹；`gstack-autoplan --help` 与第一次 `next` 会打印 `DRIVER: <root>/autoplan/DRIVER.md`。执行每条命令时都要带上安装器打印的 `GSTACK_LAUNCH` 赋值：在运行命令的 shell 里 `. <它打印出的 GSTACK_LAUNCH_FILE>`，
-绝不用 `export $(...)`、`env`、`printenv`，也不在工具围栏里裸用 `set`（裸 `export` 会打印所有变量，包括凭据）。只读打印行和文件，不读散文：每条工作流
-命令以 `GSTACK_RESULT: skill=autoplan status=<s> run=<dir>` 结尾，每条错误行以 `(<CODE>)` 结尾。
+# /autoplan 驱动文件：由父 agent 把一份计划一路跑到其审批步骤
 
-## 阶段与范围
+当你是（任何宿主上的）父 agent，要通过保存状态的 `gstack-autoplan` 驱动一次无人值守 /autoplan 运行时，读本文件而不是 `autoplan/SKILL.md`。默认情况下你一次写成计划，另一家族的一个顶级模型读它一次，所有者批准它。命令位于 `<root>/bin/`，`<root>` 是持有这个 `autoplan/` 目录的文件夹；`gstack-autoplan --help` 与第一次 `next` 会打印 `DRIVER: <root>/autoplan/DRIVER.md`。
+每条命令都带着安装器打印的 `GSTACK_LAUNCH` 赋值运行：在运行命令的 shell 里 `. <它打印的 GSTACK_LAUNCH_FILE>`，绝不在工具围栏里用 `export $(...)`、`env`、`printenv` 或裸 `set`（裸 `export` 会打印每个变量，凭证在内）。只读打印的行与文件，绝不读散文：每个工作流命令都以 `GSTACK_RESULT: skill=autoplan status=<s> run=<dir>` 结尾，每条错误行以 `(<CODE>)` 结尾。
 
-顺序：ceo → design → dx → eng。Design 仅在 UI 范围下运行，DX 仅在 DX 范围下运行，Eng 总是运行且最后。
-第一次 `next` 接受范围标志：`--ui`、`--no-ui`、`--no-dx`、`--developer-tool`、`--agent-primary`、`--docs-only`。`--developer-tool` 与 `--agent-primary` 只启用 DX。
-第一次 `next` 会打印 `SCOPE: ui=… (terms; visual; files) dx=… (detected) docs_only=yes|no (<s>) source=ui:<s>,dx:<s>`
-（每项取值为 `flag`、`marker` 或 `detected`）。Docs-only 模式（`--docs-only`，或 Implementation plan 的每个路径都是 README*、CHANGELOG*、
-TODOS*、docs/**（不含 docs/*-policy.md），或 skill 目录之外的其他 markdown）只以 native voice 运行 CEO，然后运行 Eng。UI 需要 Implementation plan 中出现渲染文件路径（包括一个具名的非测试 `.ts`/`.js` 文件，其中含有带标签的 `html`、`css` 或 `svg` 模板，如 Lit 或 htm），或 UI 术语紧邻
-视觉名词。要在同一计划的后续运行中沿用标志，需由你自己把它打印的 `SCOPE_PIN:` 标记
-（`<!-- gstack-autoplan-scope: … -->`）加为计划的第一行；gstack 从不写计划。**Kinds（R65），仅第一次 `next` 生效。** `--kind fix` 不评审任何东西：它打印 `AUTOPLAN: not needed (bug fix; R65)`、一行 `PROOF:` 和 `GSTACK_RESULT: skill=autoplan status=skipped run=-`，不写任何文件，也不需要 `--out` 或 `--plan`；PR 仍然要带上该 bug 的证据，即在当前 main 上的复现，或先写好的失败测试。`--kind feature` 是 Capy 上（`GSTACK_CAPY=1`）未指明 kind 的无人值守运行的默认值，即精简运行。它的 `phase_order` 只含 `eng`，配一个 native 评审人，其提示词合并了 CEO 与 Eng 视角（仅当范围检测到时才加 Design 或 DX），每部分是简短角色或简报加上该评审 skill 的清单，绝不用该 skill 自己的方法，总是询问"是否涉及外部条款、许可或权利？"并展示草稿代码。草稿是从 merge base 用 `--base <ref>` 计算的 `git diff`（默认：`gstack-diff-scope` 的 base，绝不使用指向已检出分支的 `origin/HEAD`），包含未跟踪文件、排除运行目录，写入快照为 `draft.diff` 并做哈希；尚无代码时打印 `DRAFT: none (<why>)`。第一次 `next` 打印 `LEAN:`，每个开启的阶段打印 `DRAFT:`；评审人 INPUT 之后的那一行必须是 `DRAFT: <sha256>` 或 `DRAFT: none`，否则 submit 拒绝它（`RESULT_RECEIPT_MISSING`）。精简运行没有外部 voice，`--max-rounds 1`，无 carry 检查，门限修订仅一轮：`revise --incorporates` 应用已接受的变更而不重新评审并予以批准。`--full` 恢复所有阶段和两种 voice：每个 native 评审人拿到五问简报和其阶段的清单，每个外部评审人拿到单段角色描述，两者都不使用该 skill 自己的方法。不在 Capy 上，或处于交互会话时，默认仍是 full。
+## 先做研究
 
-## 循环
+在你设计一个可能已存在的东西之前，先找它。写一份点名请求及其触及文件的草稿，然后运行 `gstack-autoplan classify --plan <draft>`。它的 `PRIOR_ART:` 行说明这次变更需要多少研究，无论有没有界面：`skip`（bug 修复、docs、小的可逆或机械编辑）不需要；`standard`（新功能，或超过 5 个文件）需要下面五个答案，各一行；`deep`（auth、存储数据、金钱、无法撤回的外部效果、多个子系统、公共 API）需要完整版，含两张表。研究由你来做。审批步骤会向所有者告知工具发现的每一个缺口。
 
-1. `next` 按每个 voice 打印一行 `ATTEMPT: <id> phase=<p> voice=native|outside prompt=<file> result=<file>`。
-   把 native 提示词派发给你的模型上的一个 subagent，把外部提示词派发给另一模型族上的一个 subagent（或运行 `gstack-outside-voice run`）。各自写入 `result=`。第一次 `next` 还会打印 `REVIEW_ESTIMATE:`（评审最多可用的尝试次数与预留额度）。
-2. 每个 voice 恰好提交一次（`BOUND:`）。两个 voice 都提交即关闭该阶段（`PHASE_CLOSED:`）。
-3. 重复 `next` 直到 `status=gate_pending`（`GATE: gate_rev=<n>`）；用 `gstack-gate render <dir>/gate.json --all` 渲染并转发每一页，包括 `GATE:` 下打印的两行成本信息：`GATE_SPEND:`（已花费、最坏情况、上限、余量、尝试次数；宿主 subagent 的尝试按 unknown 计价并按其预留额度入账，因此要从宿主的成本视图引用其真实数字）和 `GATE_REC_COST:`（`rec` 可重开的阶段及其估算值，为上界；`--json` 中的 `gate_cost`）。
-   你绝不替所有者批准门限。默认提供 `rec`（每条建议，包括计划变更）。
-4. 用 `answer` 携带所有者的回复作答，并加 `--by human`（所有者亲自键入了这些 token）或 `--by agent:<id> --owner-reply "<他们的话>"`（你转述）；缺 `--by` 时无人值守运行会拒绝（`ANSWER_BY_REQUIRED`）。`APPLY: <id> <title> -> <change>` 行是被接受的计划变更（状态 `amend_pending`）：编辑计划，然后 `revise`（打印的 `NEXT:` 会指明），或当该行表明无需编辑计划时用 `revise --settle <id>`。在此之前 `next` 以 `PLAN_AMEND_PENDING` 拒绝，且 `export` 不会把运行标记为完成。
-5. `REOPENED: <phases>` 表示再次循环 `next`（Eng 最后）。`APPROVED:` 表示执行 `export`（`DISPATCHES: <n> est_input_tokens=<k>`，为相对值）。
-6. 轮次：默认一轮；仅 High 或 Critical 发现才允许第二轮；上限 2（`--max-rounds`）。某次 `revise` 的所有决定都低于 High 时，打印 `APPLIED: <ids> without re-review (below High)`。到达上限且仍有 High 未决时，打印 `ESCALATE: evidence sufficient, decision needed`：转发它，绝不再索要一轮评审。
-7. Carry-forward（[docs/unattended.md#carry-forward](../docs/unattended.md#carry-forward)；第一次 `next` 用 `--no-carry-forward` 退出）：后续门限若没有提出新问题，则沿用前一门限中所有者的话（`CARRIED:`，然后 `APPROVED:`）；只添加平实 ELI5 行的计划编辑按 K1 的 `autoplan-regate` 免停通行（`NO_STOP:`；在 /ship 之前运行 `gstack-no-stop import --from <dir>/no-stop.json`）；`CARRY: no (<why>)` 留给所有者处理；`CARRY_CHECK:` 表示由另一模型族的一名评审人读取打印出的 delta 提示词，然后 `check --out <dir> --attempt <id> --result <file> --model <id>`（或 `--unavailable "<reason>"`）。
+1. **计数。** `gstack-autoplan prior-art init --out <dir> --plan <draft>`，`<dir>` 与你将给 `next` 的相同。每次搜索或抓取之后，失败的也算：`prior-art record --out <dir> --kind search|verification|substantive --ok|--failed [--http-status <n>] [--source-id <name>] [--decision-changing]`（`substantive` 是你读过的一个来源；`verification` 核实关于它的一个主张）。每轮之后：`prior-art pass --out <dir> --would-flip yes|no --rationale "<why>"`，遇到第一个 `no` 即停。限额（`standard`：6 个来源、10 次调用、3 次搜索、5 分钟、3 轮；`deep`：12、20、5、10、5）是上限，绝不是目标。触到限额时命令 exit 3：停下，仍悬而未决的用 `--open-fork "<question>"` 记录。审批步骤会逐一向所有者请教。
+2. **先看这里：** 本仓库，然后内部与共享库、官方规格与文档，再开源仓库及其 issue 与 changelog。社交帖子是线索，绝不是来源。**声称之前先核实：** 没打开过的搜索结果是 `snippet_only`；失败或超时的页面是 `failed_fetch`，仍留在表中；对 pull request 或 issue，从 API 读 `state`、`merged`、`draft` 与 `closed_at`，把已关闭、是草稿或未合并的称为 `unmerged_proposal`，绝不称规格；对 license，读仓库自己默认分支上的 `license.spdx_id`。
+3. **写下来**，放在 `## Implementation plan` 之内的 `### Prior art & build-vs-reuse` 下。**Q1：** 这里与外部已经存在什么？**Q2：** 对每个严肃候选给 `reuse`、`adapt`、`build` 或 `skip`，附其 license、维护负担、安全与运维契合度。**Q3：** 反对你所选方向的最强证据。**Q4：** 研究改变了什么，做成表 `| Decision | Changed (yes/no) | Origin | Note |`：Origin 为 `brief/baseline`、`internal peer/code audit`、`engineering judgment` 或 `external primary source`；没改变任何东西的行以 `Unchanged (justified): <why>` 作 Note；`External decision shifts: <n>` 等于来自外部一手来源的已改变行数；设计早已写好时加 `Overlay on existing design: yes`。**Q5：** 你停在哪里：轮数、调用（search、verification、substantive、failed）、改变了决策的来源与只确认了决策的来源，以及每轮的 `Invariance check: would another pass flip a disposition, license constraint or architectural fork? <yes|no>, because <why>.`
+4. **列出你核查过的东西**（`deep` 总是列；`standard` 在外部候选严肃时列）：`| Candidate | Kind | Claim Status | URL | HTTP | Cited As Spec | API Fields |`。Kind 为 `pr_or_issue`、`repo_license`、`search_snippet` 或 `spec_or_doc`；Claim Status 为 `verified_live`、`failed_fetch`、`unmerged_proposal`、`snippet_only` 或 `unverified`；API Fields 为 `key=value` 对（`state=closed merged=true draft=false default_branch=main license.spdx_id=MIT`）。然后 `gstack-autoplan prior-art check --plan <plan.md>` 点名每一行夸大其词的地方。修行或修主张：`deep` 计划上 `next` 与 `revise` 会在写入任何东西之前拒绝它（`PRIOR_ART_CHECK_FAILED`）。
 
-### 在 Capy 上
+## 默认运行
 
-- 始终驱动 `gstack-autoplan`；绝不手工改编 `autoplan/SKILL.md`。你手工评审过的计划不是一次 autoplan 运行：不要那样呈现它。
-- 每个提示词以 `GSTACK TRAILER` 块结尾：评审人在自己的机器上运行 `--for review-voice` 安装（无需 ./setup，无需 skills；已缓存时只需几秒），并以 `gstack:` 行开始其回复。绝不要告诉评审人无需安装；把每位评审人的行连同其结果一起转发，缺失的行按 `gstack: fail not-installed` 处理。
-- 把 `GSTACK_AUTOPLAN_CHECKPOINT_DIR` 设为私有的 project-user Drive 文件夹（或用 `gstack-config set autoplan_checkpoint drive` 为每次运行启用），使运行能在换机后存活：静止时、每次绑定 voice 后、每次阶段转换后都会发布一个世代；用 `resume --out <新目录> --from <dir>/<run>` 恢复，它绝不重新派发已绑定的 voice。
-- 计划要带 `## ELI5`（5-10 句平实陈述）、`## Before → after`、`## Why it matters`、`## What caused this work`、`## Big decisions`；把打印出的 `RELAY: gstack-owner-brief render --captain` 输出转发给你的 Captain（或本人），然后在 `answer` 之后运行 `gstack-approvals import --autoplan <dir>`（堆叠式计划用 `--stack <b1,b2,...>`；见 `capy/skill/gstack/captain.md`）。
+1. **写计划，一次。** 先研究（如上）。然后自己想透，不用子代理。这是正确的问题吗，已经存在什么？往远想：什么结果对这个人的价值大 10 倍，代价是什么？把最好的那个放在 `## Big decisions` 下，写成 `Bigger outcome (recommended off): <what, what it takes>`，或说明没有值得的。然后规划满足他们要求的那个最小版本。什么会失败，哪些测试证明它，人们或开发者会看到什么？它携带 `## ELI5`（5 到 10 句平实的话）、`## Before → after`、`## Why it matters`、`## What caused this work`、`## Big decisions`、一个 `## Implementation plan`、一个 `## Review record`，以及这四个小节—审批步骤总会展示它们：
 
-### 命令
+```markdown
+### Alternatives
+<each other way you considered, and why this one>
+### Trade-offs
+<what this choice costs>
+### What can't be undone
+<"Nothing: <why>", or what stays done after a revert: data lost for good, private data exposed, access widened, money spent, a message sent, a release published>
+### What's still uncertain
+<what you do not know yet, or "Nothing: <why>">
+```
+   缺任何一节的计划在写入任何东西之前被拒绝（`PLAN_DISCLOSURES_MISSING`）。在 "What can't be undone" 下，判断计划错了会发生什么，而不是代码能否 revert。
+2. **`gstack-autoplan next --out <dir> --plan <plan.md> --native-model <the model you are>`.** 另一家族的一个顶级模型读整份计划，一次。它打印 `ATTEMPT: <id> phase=plan voice=outside prompt=<file> result=<file> model=<id>`：把那个 prompt 交给该模型上的一个子代理，或你能启动的、家族不同于你的最新顶级模型上的子代理。本回合内等待它，然后 `submit --out <dir> --phase plan --voice outside --result <file> --model <its model> --attempt <id>`。无法启动这种子代理的宿主，用带同样 flags 的 `run` 代替 `next`：它经其 CLI 或 API key 触达模型并替你提交。两者都不能跑时，`submit … --unavailable "<why>"` 然后继续：审批步骤会说明没有其他模型读过计划及原因。绝不为它等待，也绝不把自己家族作为读者提交。`REVIEW: none` 表示所有者的设置或本次运行的 flags 关掉了这次读取。bug 修复不需要计划：`next --kind fix` 以 `status=skipped run=-` 结束，PR 仍带上该 bug 的证明。
+3. **逐条回应 `POINT:`，然后转发请示。** 你同意的修进计划文件，并在 `## Review record` 下每点一行：`- F1: fixed: <what changed>` 或 `- F2: kept: <why>`。运行打印出的 `revise`：你保留的严肃论点变成带双方观点的所有者选择题，且不会启动第二次读取。然后发送打印出的 `RELAY: gstack-owner-brief render --captain` 输出（不在 Capy 上则发送该命令的输出）。它会点名读了计划的模型以及因此改了什么。绝不声称比它说的更多。在 Capy 上，先把每个带字母的选择写成审批卡片（`capy/skill/gstack/captain.md`，The approval card），其余原样发送。
+4. **闸门，无人值守。** 绝不凭自己的判断批准它：没有所有者回复，运行停在 `status=gate_pending`。记录一个转发给你自己的所有者回复，绝不把命令塞给他们本人：`gstack-autoplan answer --out <dir> --gate-rev <n> --reply "<reply>" --by agent:<id> --owner-reply-file <file of their words>`。`--by human` 表示 token 是所有者亲手输入、无需原话文件；不带 `--by` 的无人值守运行拒绝（`ANSWER_BY_REQUIRED`）。在那份答案之前什么都不构建。
+5. **变更。** `APPLY: <id> <title> -> <change>` 行是所有者接受的变更：编辑计划，然后 `revise --incorporates <ids>` 应用它并批准。所有者要别的：编辑计划，`revise --out <dir> --plan <plan v2>`，再转发新闸门。任何编辑都不会再启动一次读取。
+6. **`export`**，然后 `gstack-artifact validate <dir>/run.json`，然后构建。该读取不写任何 review 行，因此之后没有任何东西会把它当作代码审查。
 
-- `gstack-autoplan next --out <dir> --plan <plan.md> [--kind feature|--full] [--base <ref>] [scope flags] [--light] [--spend-cap <usd>] [--max-rounds <n>] [--estimate-usd <n>] [--scaffold] [--ceo-only]`
-  首次调用：初始化运行，打印 PHASE:、SCOPE:、DRIVER: 和每个 voice 一条 ATTEMPT:；--kind feature（无人值守 Capy 运行的默认值）即上述精简运行，打印 LEAN: 和 DRAFT:；--full 保留所有阶段和两种 voice；单独的 `next --kind fix`（不带 --out 或 --plan）不评审任何东西并以 `status=skipped run=-` 结束；--max-rounds 限制每阶段的评审轮数（无人值守默认 2）；带 --spend-cap 的运行（无论何种会话类型，或任何无人值守 Capy 运行）为每次尝试给每个 voice 预留 5.00，因此上限会生效；--estimate-usd <n> 设定该预留额度，运行会将其保留给后续阶段；--ceo-only（仅限命令行，绝不作为范围标记）单独评审 CEO，并以 `<dir>/ceo-review.md` 结束于 `status=reviewed`（`REVIEWED:`）：没有门限，且门限动词会拒绝它（`CEO_ONLY_NO_GATE`）。
-- `gstack-autoplan run --out <dir> --plan <plan.md> --native-model <id> --outside-model <id> --native-runner api --runner api [--max-tokens <n>] [--spend-cap <usd>]`
-  面向没有 subagent 的宿主：一条命令直接调用两个模型（ANTHROPIC_API_KEY、OPENAI_API_KEY）并循环 next/submit 直到门限；响应在输出上限处被截断时会报告为截断，此时调高 --max-tokens（两个提供方默认均为 16384；OpenAI 会把推理 token 计入其中）；每次 api 调用按其计价的最坏情况预留（有上限时，无价格模型按每 voice 默认值预留）；已发出但未绑定结果的 native 调用按其实际用量结算，用量未知时按全额预留结算；失败的外部调用保持按其预留额度入账。
+**首个版本**（有 `### Day one` 小节或 `--first-version`）：计划在 `### Owner's words` 下引用所有者，每人一条、每条一句，`- <who>, <when>: "<words>" → does it | choice[; size: <n>][; leave out: <reason>] | ruled out <date>: "<ruling>"`（`<date>` 以其 id 引用唯一记录在案的所有者回复，时间格式 `YYYY-MM-DD HH:MMZ`，或当天他只有那一条回复时用日期；该裁定只有在那条回复确实持有它时才对审查者成立，否则闸门问他，并推荐它）；闸门给本版本没有完全做到的每条引文与每一处裁剪各一个字母，五个 day-one 行引用 `owner words <n>`，交付的构建在请所有者试用之前先经 `gstack-first-use` 从他将使用的安装链接过关，完成一个真实任务且没有本地副本顶替（[docs/first-use-check.md](../docs/first-use-check.md)）；全新应用先以至多 $250 与 3 线程证明一段可工作的切片，再上大的多线程构建。**任何计划上**，把所有者要求而计划未做的写成 `### What it won't do yet` 下的 `- Asked for: <what>[; size: <n>][; leave out: <reason>]`（或在裁剪处引用 `owner words <n>`）：闸门把它变成自己的带字母选择，除非该行给了理由，否则推荐构建，captain brief 会拒绝漏掉任何一条的闸门。
+
+## 当有人要求更多审查者
+
+在第一次 `next` 上加 `--full`（适用的每个阶段，native 与 outside 声音都有）、`--ceo-only` 或 `--crossfire 1|2|3`。绝不自行添加。运行保持它启动时的模式，旧版 gstack 启动的运行保留其审查者并同样方式收尾。
+
+顺序：ceo → design → eng。design 只在有 UI 范围时运行，eng 总是运行且最后。
+第一次 `next` 上的范围 flags：`--ui`、`--no-ui`、`--docs-only`、`--first-version`。
+第一次 `next` 打印 `SCOPE: ui=… (terms; visual; files) docs_only=yes|no (<s>) source=ui:<s>`（`<s>` 为 `flag`、`marker` 或 `detected`）。Docs-only（`--docs-only`，或每条 Implementation-plan 路径都是 README*、CHANGELOG*、TODOS*、docs/** 但非 docs/*-policy.md，或 skill 目录之外的其他 markdown）只以 native 声音跑 CEO，然后 eng。UI 需要一个已渲染的文件路径（含持有带标签 `html`、`css` 或 `svg` 模板的具名非测试 `.ts`/`.js` 文件，如 Lit 或 htm），或 Implementation plan 里视觉名词旁的 UI 术语。想让后续对同一计划的运行保留这些 flags，自己把打印的 `SCOPE_PIN:` 标记（`<!-- gstack-autoplan-scope: … -->`）加为计划的第一行；gstack 绝不写计划。
+
+1. `classify` 与第一次 `next` 打印 `CROSSFIRE_PLAN:`（1 席小的可逆变更，2 并列不同家族的 standard/large 窄议并防范围蔓延，3 并列不同家族的不可逆风险前置，不论 diff 大小；`--ambition` 正交）加上 `PRIOR_ART:` 行（"先做研究"）；每个审查者的 prompt 都带上计划研究说了什么、缺在哪里。`next` 为每个声音打印一条 `ATTEMPT: <id> phase=<p> voice=native|outside|seat-2 prompt=<file> result=<file>`。把 native prompt 派给你模型上的子代理，把 outside prompt 派给另一模型家族（打印了 `seat-2` 时再派给第三个不同家族），并行—绝不在 Crossfire 之上再叠一层独立的 Outside Voice pass。各自写入 `result=`。第一次 `next` 还打印 `REVIEW_ESTIMATE:`。**Outside 声音，无人值守。** 已存的 `codex_reviews: enabled` 是所有者对把每个阶段的审查输入发给外部模型的长期同意（`next` 打印 `OUTSIDE_CONSENT: given by codex_reviews=enabled`），所以运行该 outside 尝试：前导的无人值守同意规则不覆盖它，你也绝不以同意或数据离机为由把它 `--unavailable` 关掉。运行器自身会强制 `disabled` 或不可读配置（`OUTSIDE: <phase> not_run reason=consent_missing`，无 outside 尝试）；未设置的 `codex_reviews` 保持既有处理。在本回合内前台运行该声音：`gstack-outside-voice run ... --timeout-ms 540000`，工具自身超时设得更高（Claude Code Bash `timeout: 600000`），或一个你等待的子代理。绝不 `run_in_background`，绝不监控器，绝不为等它结束本回合：无人值守会话随其回合结束。声音失败时，`submit --voice outside --unavailable "<line>"` 带匹配行，同回合继续，native 声音照常计数：**认证失败：** stderr 含 "auth"、"login"、"unauthorized" 或 "API key" 时："Codex authentication failed. Run `codex login` to authenticate." **超时：** "Codex timed out after 9 minutes and was terminated; this pass produced NO findings." 超时的 pass 是 MISSING COVERAGE，不是无瑕通行—明确说出来，而不是当作 Codex 已审查继续。**空响应：** "Codex returned no response. Stderr: <paste relevant error>."
+2. 每席恰好提交一次（`BOUND:`、`--voice` 或 `--seat`）。全部计划席位终结即关闭阶段（`PHASE_CLOSED:` + `CROSSFIRE_COVERAGE:`；已核实证据压过未核实异议；缺席席位诚实警告，绝不伪造共识）。
+3. 重复 `next` 直到 `status=gate_pending`（`GATE: gate_rev=<n>`）；用 `gstack-gate render <dir>/gate.json --all` 渲染它，并随 `GATE:` 下打印的两条成本行转发每一页：`GATE_SPEND:`（已花、最坏情形、上限、余量、尝试次数；宿主子代理尝试按 unknown 计价并在其预留时计数，所以从宿主的成本视图引用其真实数字）与 `GATE_REC_COST:`（`rec` 可重开的阶段及其估算，上界；`--json` 中的 `gate_cost`）。
+   把 `rec`（每条推荐，含计划变更）作为默认提供。`GATE_WILL_REOPEN_REVIEW: yes` 表示回答会重开审查，现在转发可能让所有者答两次：把不需要所有者的修复折进第 2 稿，在闸门 pending 期间运行 `revise --out <dir> --plan <draft 2>`，循环 `next`，再转发那个闸门。提前转发（`gstack-owner-brief render --captain --allow-reopen`）只用于真正的产品分叉（让这一轮白做），或该 revise 打印 `reopened=none` 或没有需要所有者的东西时。
+4. 像默认运行那样回答闸门。`APPLY: <id> <title> -> <change>` 行是已接受的计划变更（状态 `amend_pending`）：编辑计划，然后 `revise`（打印的 `NEXT:` 点名它），或该行说不需要改计划时 `revise --settle <id>`。在那之前 `next` 以 `PLAN_AMEND_PENDING` 拒绝，`export` 不会把运行标记为完成。
+5. `REOPENED: <phases>` 意味着再循环 `next`（eng 最后）。`APPROVED:` 意味着 `export`（`DISPATCHES: <n> est_input_tokens=<k>`，相对值）。
+6. 轮数：无限制；变更过的计划还有 High 或 Critical 发现未决时，再跑一轮。决策全部落在 High 以下的 `revise` 打印 `APPLIED: <ids> without re-review (below High)`。只有用户亲手输入的 `--max-rounds` 且 High 未决时，`ESCALATE: evidence sufficient, decision needed`：转发它。
+7. Carry-forward（[docs/unattended.md#carry-forward](../docs/unattended.md#carry-forward)；第一次 `next` 上 `--no-carry-forward` 退出）：之后不再问新东西的闸门沿用其前一闸门记录的所有者原话（先 `CARRIED:`，再 `APPROVED:`）；只加平实 ELI5 行的计划编辑按 K1 的 `autoplan-regate` 不停（`NO_STOP:`；/gstack-ship 之前运行 `gstack-no-stop import --from <dir>/no-stop.json`）；`CARRY: no (<why>)` 留给所有者；`CARRY_CHECK:` 意为另一模型家族的一位审查者读打印出的 delta prompt，然后 `check --out <dir> --attempt <id> --result <file> --model <id>`（或 `--unavailable "<reason>"`）。
+
+## 在 Capy 上
+
+- 总是驱动 `gstack-autoplan`；绝不手工改造 `autoplan/SKILL.md`。
+- **自动升级预检：** `/autoplan` 之内不跑 `audit_models` pass（默认运行已有它的一次读取，Adaptive Crossfire 覆盖要求更多审查者的运行）；`/autoplan` 之外，运行 `gstack-models classify --paths <planned files>`（外加 `--tag`/`--hops <n>`/`--eval-subject`）；`escalate: true` 时，只运行只读的 `audit_models` 审计（`spend_cap_usd` 下 5 USD 以内；`--no-outside` 或 `codex_reviews: disabled` 时跳过外部提供方）并记录 `build_model_id`/`parallel_slice_model_id`/`review_model_id`（`carbon` 仅审计）、`cap_usd`、`next_hops`（交接时传 `--hops <next_hops>`，`max_hops: 2`）与批准后构建的 `tag`（选择加入：`auto_escalate on`；默认 `off`）。
+- 要求了审查者的运行中：每个 prompt 以 `GSTACK TRAILER` 块结尾：审查者在其自己机器上运行 `--for review-voice` 安装（无 ./setup、无 skills；热缓存时数秒），并以 `gstack:` 行开始其回复。绝不告诉审查者无需安装；连同结果一起转发每个审查者的那一行，缺行按 `gstack: fail not-installed` 处理。
+- 一次运行能在私有 project-user Drive 文件夹中挺过机器更换，该文件夹自用（`gstack-config set autoplan_checkpoint off` 可停）。打印 `CHECKPOINT: unset` 时设置 `GSTACK_AUTOPLAN_CHECKPOINT_DIR`；别人能读那个文件夹时先问。一代检查点在静止时、每次绑定的声音之后与每次阶段切换之后发布；用 `resume --out <new dir> --from <dir>/<run>` 恢复，它绝不重派已绑定的声音。
+- 转发给你的 Captain（或本人），每个带字母的选择一张审批卡，`answer` 之后 `gstack-approvals import --autoplan <dir>`（堆叠 PR 用 `--stack <b1,b2,...>`；`capy/skill/gstack/captain.md`）。
+- **限制与推荐默认：** 绝不发明范围、数据或合规限制，除非点名一种具体伤害（如公开暴露、公开 commit/帖子、未经授权的第三方外部发送、凭证/秘密泄露、auth/authz/注入/DoS、数据丢失或破坏性/不可逆动作、花钱，或封号风险；含糊的谨慎或未经证实的政策不是伤害）。用户写入或导入的文本到达他们配置的模型，是产品的正常工作方式：绝不是发现、更高严重度或扣住/阻塞的理由。仍要报告：无视其排除项或关闭开关的代码、使用他们没设的提供方或预算的代码、泄露密码或密钥的代码、把一个人的数据给另一个人看的代码。任何缩小请求范围或砍掉数据源的闸门选项，必须说明它在结果或覆盖面上的代价，且绝不能作为默认推荐项（或放进 `leave out:` 行），除非紧邻该选项写明了具体点名的伤害（这样批量 `rec`/`do it` 批准绝不会采纳无声的裁剪或发明的治理扣留）。
+
+## 命令（Commands）
+
+- `gstack-autoplan next --out <dir> --plan <plan.md> --native-model <id> [--full] [--base <ref>] [scope flags] [--ambition narrow|standard|ambitious] [--crossfire auto|1|2|3|off] [--light] [--spend-cap <usd>] [--max-rounds <n>] [--estimate-usd <n>] [--scaffold] [--ceo-only]`
+  首次调用：初始化运行并打印 SCOPE:、REVIEW: 与 DRIVER:；默认运行为读整份计划的那个模型打印一条 ATTEMPT:。--full、--ceo-only 与 --crossfire 1|2|3 请求更多审查者并打印 PHASE: 与每个声音一条 ATTEMPT:；`next --kind fix` 单独用（无 --out 或 --plan）不做任何计划并以 `status=skipped run=-` 结束；--max-rounds 为本次运行封顶每阶段的审查轮数，仅当用户要求过（没有默认）；带 --spend-cap 的运行，在任何会话类型（或任何无人值守 Capy 运行）中，为每个尝试预留每声音 5.00，使上限可绑定；--estimate-usd <n> 设置该预留，运行在后续阶段沿用；--ceo-only（只在命令行，绝不作范围标记）只跑 CEO 审查并以 `status=reviewed` 结束、产出 `<dir>/ceo-review.md`（`REVIEWED:`）：无闸门，闸门动词拒绝它（`CEO_ONLY_NO_GATE`）。
+- `gstack-autoplan run --out <dir> --plan <plan.md> --native-model <id> [--full --outside-model <id> --native-runner api --runner api] [--max-tokens <n>] [--spend-cap <usd>]`
+  无子代理的宿主：一条循环 next/submit 直到闸门的命令。默认运行上 --native-model 是写计划的模型，读者从你的模型设置里另一个家族挑出，经其 CLI（Codex 或 Claude Code）触达，否则其 API key。带 --full 时直接调用两个模型（ANTHROPIC_API_KEY、OPENAI_API_KEY）；在输出上限处被截断的响应会报告为 truncated，于是调高 --max-tokens（默认 16384，默认运行的读者为 32768；OpenAI 把推理 token 也计入）；每次 api 调用预留其计价的最坏情形（无价格的模型在有上限时预留每声音默认值），发出但未绑定结果的 native 调用按其用量结算，用量未知时按其全部预留结算，失败的 outside 调用保持按预留计数。
 - `gstack-autoplan next --out <dir> [--redispatch <attempt>]`
-  后续调用：开启下一阶段，或重印未决尝试；绝不自行重新派发。
-- `gstack-autoplan submit --out <dir> --phase <p> --voice native|outside --record <file.md> --model <id> [--attempt <id>]`
-  绑定一份自由格式的评审记录（规范围栏、一个发现表格或列表，或 `No findings.`）。
-- `gstack-autoplan submit ... --record <file.md> --attest "<reason>" --attempt <id>`
-  把没有 INPUT: 行的记录作为收据绑定：视为已证（INPUT: 错误时一律拒绝）。
-- `gstack-autoplan submit --out <dir> --phase <p> --voice native|outside --result <file> --model <id> --attempt <id> [--usage-usd <n>] [--reconcile <jsonl>]`
-  绑定一份规范结果（见下方 RESULT FORMAT）；`--usage-usd` 按评审人的实际成本结算该尝试（否则保持按预留额度的 unknown 计价）；在关闭阶段的那个 submit 上，`--reconcile` 接受你自己对两个 voice 都提出的发现所做的配对，每对一行 `{"outside_id","native_id","disposition","resolution"}`，用以替代结构性配对。
+  后续调用：开启下一阶段或重印未决尝试；绝不自行重派。
+- `gstack-autoplan submit --out <dir> --phase <p> --voice native|outside --record <file.md> --model <id> [--attempt <id>] [--attest "<reason>"]`
+  绑定自由格式的审查记录（规范围栏、一张 findings 表或清单，或 `No findings.`）；`--attest`（带 `--attempt`）绑定一份无 INPUT: 行的文件作收据：须有证明，且 INPUT: 错误一律拒绝。
+- `gstack-autoplan submit --out <dir> --phase <p> --voice native|outside --result <file> --model <id> --attempt <id> [--seat seat-0|seat-1|seat-2] [--usage-usd <n>] [--reconcile <jsonl>]`
+  绑定规范结果（下文的 RESULT FORMAT）；`--usage-usd` 按审查者实际开销结算该尝试（否则它保持按预留计价 unknown）；在关闭阶段的那个 submit 上，`--reconcile` 接受你自己的、两个声音都提过的 findings 配对，每对一行 `{"outside_id","native_id","disposition","resolution"}`，取代结构化配对。
 - `gstack-autoplan submit --out <dir> --phase <p> --voice outside --unavailable|--failed "<reason>"`
-  当没有任何外部 voice 可运行时，以仅 native 关闭该阶段。
+  没有任何 outside 声音能跑时继续：默认运行直达审批并说明没有其他模型读过计划；--full 运行的一个阶段以 native-only 关闭。
 - `gstack-autoplan answer --out <dir> --gate-rev <n> --reply "<reply>" --by human|agent:<id> [--owner-reply <text>|-] [--words-by agent:<id>] [--rec-hash <h>]`
-  按下方的回复语法回答门限；agent 作答会逐字保存所有者的话，且当这些话是其本人所写时传 --words-by agent:<id>（默认按所有者处理）。
+  按下文的回复语法回答闸门；agent 回答逐字存储所有者原话，且原话出自其转述时传 --words-by agent:<id>（默认 owner）。
 - `gstack-autoplan recommend --out <dir> --gate-rev <n> --item <id> --option <k> --basis "<why>"`
-  在转发前修改一条建议；然后重新渲染并再次转发（`rec` 需要新的 `--rec-hash`）。
+  在转发之前改一条推荐；然后重新渲染并再次转发（`rec` 需要新的 `--rec-hash`）。
 - `gstack-autoplan revise --out <dir> --plan <plan v2> --incorporates <decision ids>`
-  绑定修订后的计划；重开每个被评审计划发生变化的阶段，Eng 最后。
+  绑定修订后的计划。默认运行应用它不再重读；带审查者的运行重开每一个其被审计划变了、eng 最后。
 - `gstack-autoplan revise --out <dir> --settle <decision id|d4> | --withdraw <decision id>`
-  --settle 为打包或顺序变更做结算而无需编辑计划，且不重开任何阶段；--withdraw 撤回一项待处理修订而不是应用它。
+  --settle 以不改计划的方式了结一次打包或排序变更且不重开任何东西；--withdraw 丢弃一条待决修订而不是应用它。
 - `gstack-autoplan close --out <dir> --phase <p> --deferred "<reason>" --by human|agent:<id>`
-  以"接受但有发现"关闭一个阶段：其未决发现进入 tasks.jsonl，而 Critical、紧急或 user-challenge 发现成为门限条目；这也是从 `STOP: reason=budget_exhausted` 恢复的方式。
+  以接受-with-findings 关闭一个阶段：其未决发现进入 tasks.jsonl，Critical、紧急或 user-challenge 发现成为闸门项；也是 `STOP: reason=budget_exhausted` 的恢复路径。
 - `gstack-autoplan budget --out <dir> [--spend-cap <usd>] [--max-rounds <n>] --by human|agent:<id>`
-  所有者记入日志的上限提升；预算停止后，`resume` 继续该运行。
-- `gstack-autoplan export --out <dir>`
-  写出工件集；然后运行 `gstack-artifact validate <dir>/run.json`。
-- `gstack-autoplan export --out <dir> --public <pub>`
-  一份无机器路径的副本，用于提交或分享（重写记录的根路径、保留 plan.md 代码、附来源摘要），且不含所有者本人的话（运行记录的每条 owner_reply、沿用的话、以及人工的延后原因都被丢弃，相关引述及 gstack 对它们的呈现被涂黑；若有一条位于 plan.md 代码中则拒绝导出）；私有运行不受影响；然后在本机运行 `gstack-artifact validate --public <pub> --private <dir>/run.json`。
-- `gstack-autoplan status|resume --out <dir>`
-  读取清单（PENDING: 行列出未决尝试）；崩溃后接管所有权（EXECUTION_UNKNOWN 列出未完成的尝试）。
-- `gstack-autoplan resume --out <new dir> --from <checkpoint>`
-  把最新的有效检查点世代（GSTACK_AUTOPLAN_CHECKPOINT_DIR）恢复到空目录并接管所有权；`checkpoints --from <dir>` 列出各世代。
+  所有者的、带日志的上限上调；预算停止之后，`resume` 继续运行。
+- `gstack-autoplan export --out <dir> [--public <pub>]`
+  写制品集；然后 `gstack-artifact validate <dir>/run.json`。`--public` 写一份不含机器路径的副本供提交或分享（记录的根被重写、保留 plan.md 代码、附 provenance 摘要），且不带所有者本人的原话（运行记录的每条 owner_reply、沿用的原话与人的 defer 理由被剔除，引用及 gstack 对它们的渲染被脱敏；有一条落在 plan.md 代码里时拒绝）；私有运行不受触碰；然后在本机运行 `gstack-artifact validate --public <pub> --private <dir>/run.json`。
+- `gstack-autoplan classify --plan <plan.md> [--full] [--base <ref>] [--ambition narrow|standard|ambitious] [--crossfire auto|1|2|3|off] [--json]`
+  说明 `next` 会启动什么，而不创建运行目录：那一次读取或为何没有，或带 --full 时 Adaptive Crossfire 席位（大小/风险、雄心、信号）。
+- `gstack-autoplan status|resume --out <dir> [--from <checkpoint>]`
+  读 manifest（PENDING: 行点名未决尝试）；崩溃后接管（EXECUTION_UNKNOWN 列出未完成的尝试）。`resume --from` 把最新的有效检查点代（GSTACK_AUTOPLAN_CHECKPOINT_DIR）恢复进一个空的 `--out` 并接管；`checkpoints --from <dir>` 列出它们。
 
-## 评审人结果格式
+## 审查者结果格式（Reviewer result format）
 
-每个提示词都以这份契约结尾；`submit --result` 强制执行它，`submit --record` 接受上文较宽松的形态。
+每个 prompt 以这份契约结尾；`submit --result` 强制它，`submit --record` 接受上文的宽松形态。
 
-RESULT FORMAT（gstack-autoplan 必需；父代理按此契约绑定你的文件）：
-1. 结果的第一行必须恰好是：INPUT: <phase> <snapshot sha256>
-2. 以散文写出完整评审，然后以一个规范围栏块收尾，内含规范化发现，每行一个 JSON 对象：
+RESULT FORMAT（gstack-autoplan 要求；父 agent 按此契约绑定你的文件）：
+1. 你结果的第一行恰好是：INPUT: <phase> <snapshot sha256>
+2. 把完整审查写成散文，然后以一个规范 findings 围栏结束，每行一个 JSON 对象：
 ```gstack-findings
 {"id":"F1","severity":"High","title":"<one line>","file":"<path or omit>","line":12,"fix":"<the fix>"}
 ```
-   severity 为 Critical | High | Medium | Low | Informational. 仅当你建议改变计划所述方向且该变更会改动其范围、成本或方向时，才加 "user_challenge": true（此时另加 "changes": "scope" | "cost" | "direction"）；或当它只改动交付打包或顺序、不编辑 Implementation plan 时（此时 "changes": "packaging" | "ordering"）。命名及其他可逆选择是普通发现，不是 user challenge。对不属于本计划负责的安全或数据丢失发现，加 "urgent": true 和 "suggested_owner": "<who>"。空围栏表示无发现；缺失围栏会被拒绝。
-3. 把整个结果写入此文件：<result file>
+   severity 为 Critical | High | Medium | Low | Informational。任何建议改变计划范围、成本或方向的发现，追加 "changes": "scope" | "cost" | "direction"，或仅改变其交付打包或构建顺序、不动 Implementation plan 时用 "packaging" | "ordering"；任何严重度都如此。只有所有者本人的原话才是计划的方向：仅当变更违背计划 "Owner's words" 小节的第 n 条（从 1 起）时才加 "user_challenge": true 与 "owner_quote": <n>。规划 agent 写下的范围、顺序或特性只是提案，对它们的变更就是带 "changes" 而无 user_challenge 的普通发现。把每条 "What it won't do yet" 裁剪与每条 "does it" 行逐条对照每条被引用的所有者 bullet 与 DECIDED AT THE GATE 之下的任何所有者回答：做得比第 n 条所要求的更少的裁剪或行，是一条带 "narrows_quote": <n> 与 "changes": "scope" 的发现（无 user_challenge），即便两者没有共同的词。没有 "Owner's words" 小节的计划：当你建议改变其声明方向时加 "user_challenge": true（无 owner_quote）。命名等可逆选择是普通发现，不带 "changes"。对不属于本计划的安全或数据丢失发现，加 "urgent": true 与 "suggested_owner": "<who>"。绝不发明范围、数据或合规限制，除非点名一种具体伤害（如公开数据暴露、未经授权的第三方外部发送、凭证/秘密泄露、auth/authz/注入/DoS、数据丢失或不可逆/破坏性变更、花钱，或封号风险）。用户写入或导入的文本到达他们配置的模型，是产品的正常工作方式：绝不是发现、更高严重度或扣住/阻塞的理由。仍要报告：无视其排除项或关闭开关的代码、使用他们没设的提供方或预算的代码、泄露密码或密钥的代码、把一个人的数据给另一个人看的代码。评估一个既有可用能力是否需要重写/重构、且验证显示它零 demonstrated 失败地通过其契约与测试时，零源码编辑（严格 no-op）就是完整结果—绝不把投机的防御性加固或对未触碰可用模块的额外测试放进 gstack-findings 围栏（确实有价值的可选加固只在散文里提一句，没有坏的东西时发空围栏；验证演示了真实 bug、失败测试或被违反的契约时，把缺陷、根因与聚焦的回归测试写进围栏）。空围栏意为无发现；缺围栏被拒绝。
+3. 把整个结果写到这个文件：<result file>
 
-## 门限回复
+## 闸门回复（Gate replies）
 
-回复绑定到你读到的那个 `gate_rev`（`--gate-rev`）。裸 `yes`/`no` 不做解析，绝不猜测。
+回复绑定你读到的 `gate_rev`（`--gate-rev`）。裸 `yes`/`no` 不被解析，绝不被猜。
 
-- `rec`：每一项都采纳其建议，包括计划变更（每条打印 APPLY:）；`all` 与 `do it` 是别名。
+- `rec`：每一项采纳其推荐，计划变更在内（各自打印 APPLY:）；`all` 与 `do it` 是别名。
 - `as-is`：保留每个方向；不改计划。
-- `d3b uc1a`：你设定的每一项各一个 <id><option> token；未应答的 auto 项取其默认值（finding 项保持计划原文；`p1b` 应用它）。
-- `rec except d3b`：按建议执行，但以所列覆盖项为准。
+- `d3b uc1a`：你设置的每项一个 <id><option> token；未回答的自动项取默认（发现项保持计划原样；`p1b` 应用它）。
+- `rec except d3b`：推荐，外加所列覆盖。
 
-## 运行目录
+## 运行目录（Run directory）
 
-Runner 状态：`run.json`、`attempts.jsonl`、`run.lock`、`spend.json`、`plan-active.md`、`restore.md`、`plan-source.md`。评审人文件：`<phase>-native-prompt.md`、
-`<phase>-outside-prompt.md`、`<phase>-<voice>.<attempt>.md`（由评审人写入）、其封存副本
-`<phase>-<voice>.<attempt>.bound.md`（submit 所绑定的内容）、`<phase>-consensus.{json,md}`、
-`gate.json`、`decisions.jsonl`。`export` 写出 `plan.md`、`review-record.md`、`findings.jsonl`、
-`tasks.jsonl`、`timing.json` 并重算 `run.json` 的哈希；`gstack-artifact validate <dir>/run.json`
-是完成检查。复制整个目录，绝不只复制单个文件。
+运行器状态：`run.json`、`attempts.jsonl`、`run.lock`、`spend.json`、`plan-active.md`、`restore.md`、`plan-source.md`。审查者文件：`<phase>-native-prompt.md`、`<phase>-outside-prompt.md`、`<phase>-<voice>.<attempt>.md`（审查者写入）、其封存的 `<phase>-<voice>.<attempt>.bound.md`（submit 绑定的内容）、`<phase>-consensus.{json,md}`、`gate.json`、`decisions.jsonl`。`export` 写 `plan.md`、`review-record.md`、`findings.jsonl`、`tasks.jsonl`、`timing.json` 并重哈希 `run.json`；`gstack-artifact validate <dir>/run.json` 是完成检查。复制整个目录，绝不复制单个文件。
 
-## 结果码
+## 结果码（Result codes）
 
-- `RUN_NOT_INITIALIZED`：从 `gstack-autoplan next --plan <file> --out <dir>` 开始（首次调用即初始化运行）
-- `PLAN_SECTIONS_INVALID`：补上缺失的标题，或带 --scaffold 重跑第一次 `gstack-autoplan next` 以评审一份脚手架副本（你的计划文件绝不会被编辑）；重复、颠倒或空缺的小节需手工修复
-- `RUN_LOCKED`：等待其退出，或在其 pid 已消失时运行 `gstack-autoplan resume --out <dir>` 接管所有权
-- `EXECUTION_UNKNOWN`：若评审人已完成，提交结果文件（`gstack-autoplan submit ... --attempt <id>`），或用 `gstack-autoplan next --redispatch <id>` 显式重新派发；任何东西都不会被自动重新派发
-- `SPEND_CAP_EXCEEDED`：调高 `--spend-cap`、结算或释放未结算的尝试，或停止；未知花费按其预留额度计
-- `PHASE_NOT_AWAITING`：运行 `gstack-autoplan status --out <dir>`，并针对 `next` 打印的那个尝试提交
-- `ATTEMPT_MISMATCH`：传入 `next` 为该 voice 打印的尝试 id；一个结果只绑定一次
-- `RESULT_RECEIPT_MISSING`：评审人必须把提示词文件读到 EOF，并以提示词所指明的 INPUT 行开始其结果；针对其他快照的结果会被拒绝
-- `RESULT_FINDINGS_MISSING`：以一个 ```gstack-findings 围栏结束评审，每行一个 JSON 对象，至少含 severity 和 title；`[]` 行不算发现，空围栏表示无发现
-- `MODEL_FAMILY_CONFLICT`：传入不同模型族的 `--model <id>`（anthropic、openai、google、xai、deepseek、qwen、zai、moonshot、meta、mistral）；同族结果不算外部 voice
-- `CONSENSUS_MISSING`：恢复运行，使该阶段通过调和关闭；在每个先前阶段摘要齐备之前，绝不发送 Eng 提示词
-- `GATE_REV_STALE`：渲染当前门限列表，读取它，并以其 gate_rev 作答
-- `GATE_REPLY_UNPARSED`：用 `rec`、`as-is`、`<id><option>` token（例如 `d3b uc1a`）或 `rec except <tokens>` 作答；裸 yes/no 有歧义
-- `GATE_REC_STALE`：重新渲染门限（`gstack-gate render <dir>/gate.json --all`）、转发它，并以打印出的 `--rec-hash` 作答
-- `OWNER_REPLY_REQUIRED`：用 `--owner-reply "<text>"`、`--owner-reply -`（stdin）或 `--owner-reply-file <path>` 原样传入所有者的话
-- `GATE_OWNER_REPLY_MISMATCH`：原样转发所有者所选择的内容（或其回复本身，如 `--reply rec`）；当所有者的话与 token 不一致时，询问所有者
-- `PLAN_AMEND_PENDING`：编辑计划，然后 `gstack-autoplan revise --out <dir> --plan <file> --incorporates <decision id,...>`；打包或顺序变更用 `gstack-autoplan revise --out <dir> --settle <id>` 结算；或用 `gstack-autoplan revise --out <dir> --withdraw <decision id>` 撤回
-- `AMENDMENT_NOT_SETTLEABLE`：编辑计划，然后 `gstack-autoplan revise --out <dir> --plan <file> --incorporates <decision id>`（在同一调用中加 `--settle <id>` 以结算打包/顺序变更）；仅当运行已评审该计划时才可单独 settle
-- `CHECKPOINT_INVALID`：运行 `gstack-autoplan checkpoints --from <dir>` 查看每个世代的哈希状态，并恢复一个完好的世代；--out 未写入任何内容
-- `GSTACK_VERSION_CHANGED`：较旧的运行无需处理（已执行记入日志的前向迁移）；由更新版 gstack 写出的运行需要那个 gstack：用 bin/gstack-upgrade 升级
+- `RUN_NOT_INITIALIZED`：从 `gstack-autoplan next --plan <file> --out <dir>` 开始（首次调用初始化运行）
+- `PLAN_SECTIONS_INVALID`：补上缺失的标题，或带 --scaffold 重跑第一次 `gstack-autoplan next` 以审查脚手架副本（你的计划文件绝不被编辑）；重复、倒序或空的小节手工修复
+- `PLAN_DISCLOSURES_MISSING`：把错误点名的小节写进计划，再运行同一命令
+- `RUN_LOCKED`：等它退出，或其 pid 已消失时运行 `gstack-autoplan resume --out <dir>` 接管
+- `EXECUTION_UNKNOWN`：审查者已完成就提交结果文件（`gstack-autoplan submit ... --attempt <id>`），或用 `gstack-autoplan next --redispatch <id>` 显式重派；绝无自动重派
+- `SPEND_CAP_EXCEEDED`：调高 `--spend-cap`，结算或释放未结算尝试，或停止；unknown 花费按其预留计
+- `PHASE_NOT_AWAITING`：运行 `gstack-autoplan status --out <dir>` 并为 `next` 打印的那个尝试提交
+- `ATTEMPT_MISMATCH`：传 `next` 为该声音打印的尝试 id；一个结果恰好绑定一次
+- `RESULT_RECEIPT_MISSING`：审查者必须把 prompt 文件读到 EOF，并以 prompt 点名的 INPUT 行开始其结果；属于另一快照的结果被拒绝
+- `RESULT_FINDINGS_MISSING`：以一个 ```gstack-findings 围栏结束审查，每行一个至少含 severity 与 title 的 JSON 对象；`[]` 行不是发现，空围栏意为无发现
+- `MODEL_FAMILY_CONFLICT`：传不同家族的 `--model <id>`（anthropic、openai、google、xai、deepseek、qwen、zai、moonshot、meta、mistral）；同家族的结果不是 outside 声音
+- `CONSENSUS_MISSING`：resume 运行让阶段经对账关闭；绝不缺任何先前阶段小结就发送 Eng prompt
+- `GATE_REV_STALE`：渲染当前闸门清单，读它，以其 gate_rev 回复
+- `GATE_REPLY_UNPARSED`：以 `rec`、`as-is`、`<id><option>` token（如 `d3b uc1a`）或 `rec except <tokens>` 回复；裸 yes/no 有歧义
+- `GATE_REC_STALE`：再次渲染闸门（`gstack-gate render <dir>/gate.json --all`），转发它，并以打印的 `--rec-hash` 回答
+- `OWNER_REPLY_REQUIRED`：以 `--owner-reply "<text>"`、`--owner-reply -`（stdin）或 `--owner-reply-file <path>` 原样传所有者原话
+- `GATE_OWNER_REPLY_MISMATCH`：原样转发所有者所选（或其回复本身，如 `--reply rec`）；其原话与 token 不一致时问所有者
+- `PLAN_AMEND_PENDING`：编辑计划，然后 `gstack-autoplan revise --out <dir> --plan <file> --incorporates <decision id,...>`；打包或排序变更用 `gstack-autoplan revise --out <dir> --settle <id>` 了结；或用 `gstack-autoplan revise --out <dir> --withdraw <decision id>` 丢弃
+- `AMENDMENT_NOT_SETTLEABLE`：编辑计划，然后 `gstack-autoplan revise --out <dir> --plan <file> --incorporates <decision id>`（加 `--settle <id>` 在同一次调用里了结打包/排序变更）；只在运行已在审的那份计划上单独 settle
+- `CHECKPOINT_INVALID`：运行 `gstack-autoplan checkpoints --from <dir>` 查看每代的哈希状态并恢复完好的一代；没有向 --out 写任何东西
+- `GSTACK_VERSION_CHANGED`：对更旧的运行无需动作（带日志的前向迁移已跑）；更新的 gstack 写的运行需要那个 gstack：用 bin/gstack-upgrade 升级
 
-## 协调者契约（由每条 lane 继承）
+## 协调者契约（Coordinator contract，每条 lane 继承）
 
-合并条件。一条 lane 的 PR 仅在以下条件同时满足时合并：所需的门限 lane 在盖章树上为绿，或树收据显示 `gate-reuse: eligible`；`gstack-lane-check` 就其计划内文件对照所有其他开放 lane 报告 `clear`；PR 正文在其 Agent notes 小节携带 `gstack-ship-receipt` 块；且由协调者（而不是 lane）宣布合并。lane 绝不自行合并、rebase 另一条 lane，或 force-push。
+合并条件。一条 lane 的 PR 只在以下情况合并：必需的 gate lane 在盖章树上全绿，或树收据说 `gate-reuse: eligible`；`gstack-lane-check` 对其计划文件对照每条其他未决 lane 报告 `clear`；`gstack-land-check` 对该 commit 回答 yes；且由协调者而不是 lane 说合并。lane 绝不自行合并、rebase 别的 lane 或 force-push。
 
-行为变更通知。评审开始之前，计划自身条目之外的每一处用户可见行为变更都要在 PR 正文的 `## Behavior changes` 下列出，含文件、旧行为与新行为。评审中发现的遗漏变更即 CRITICAL 发现，无论其大小。
+行为变更通告。计划自身条目之外的每个用户可见行为变更，在审查开始前列入 PR 正文的 `## Behavior changes`，带文件、旧行为与新行为。审查中发现的遗漏变更是 CRITICAL 发现，不论大小。
 
-花费上限。每条 lane 在协调者指定的 `--spend-cap` 下运行；触及上限的 lane 以 `incomplete` 停止（`STOP: reason=budget_exhausted`），并报告已花费、已预留与未知花费。付费 eval 绝不为了改变结论而重跑；重跑需要指明修复项。宿主 subagent 的花费报告为 `unknown`，绝不报告为零。
+花费上限。每条 lane 在协调者点名的 `--spend-cap` 下运行；触到的 lane 以 `incomplete` 停止（`STOP: reason=budget_exhausted`）并报告已花、预留与 unknown 花费。付费 eval 绝不为改判而重跑；重跑需要点名的修复。宿主子代理花费报告为 `unknown`，绝不是零。
 
-完成之前。lane 在每步之后向其分支推送一个 WIP commit，并对已推送的 SHA 做门限检查。只有当 `gstack-pregate run --allow-repo-commands` 通过时才算完成；`requires-remote` 需要 `--stage tests --remote --spend-cap <cap>`。当 `.gstack/pregate.json` 含有 `sealed` 键时，在任何推送或创建 PR 之前先运行 `gstack-pregate sealed`；拒绝即中止推送。
+Done 之前。一条 lane 每步之后向其分支推一个 WIP commit，并为推过的 SHA 设闸。只有 `gstack-pregate run --allow-repo-commands` 通过才算完成；`requires-remote` 需要 `--stage tests --remote --spend-cap <cap>`。`.gstack/pregate.json` 有 `sealed` 键时，它在任何 push 或 PR 创建之前运行 `gstack-pregate sealed`；拒绝即阻止 push。
 
-交接格式。lane 按此顺序报告，标识符在前：PR URL（或带分支与 SHA 的 `no PR`）、`GSTACK_RESULT` 行、`gstack: ok|fail <rev>` 行、`PREGATE:` 行、门限摘要（lane 通过/失败/跳过）、行为变更（或 `none`）、花费（已花费/已预留/未知），最后是无法验证的内容。每条跨线程消息都使用完整线程 id（`jam_…`），绝不用短码。标识符之后的散文可截断；其之前的任何内容都不可截断。
+交接格式。一条 lane 按此顺序报告，标识符优先：PR URL（或带分支与 SHA 的 `no PR`）、`GSTACK_RESULT` 行、`gstack: ok|fail <rev>` 行、`PREGATE:` 行、闸门小结（lane 通过/失败/跳过）、行为变更（或 `none`）、花费（已花/预留/unknown），然后是它无法核实的东西。每个跨线程消息里用完整线程 id（`jam_…`），绝不用短码。标识符之后的散文可被截断；其之前的东西绝不可以。
 
-决策轨迹。lane 通过 `gstack-decision-trail <file> <phase> <decision> <why> <evidence> <result>` 维护 `<run dir>/decisions.tsv`（每个 fork、单测、回退或阻塞各一行；evidence 为可解析的指针）；当该文件先由另一次运行写出时，用 `gstack-decision-trail start <file> <run id>` 接手。完成之前，它对照会话记录审计该轨迹，用新行取代错误行而不是编辑原行，让另一模型族的一名评审人读取该轨迹，并以 `Attention` 小节结束其报告（`reviewed by <model>`，然后是标记项，或 `No flags`）。完整规则见 [docs/unattended.md](../docs/unattended.md#the-decision-trail)。
+决策轨迹。一条 lane 经 `gstack-decision-trail <file> <phase> <decision> <why> <evidence> <result>` 维护 `<run dir>/decisions.tsv`（每个分叉、单元、revert 或阻塞一行；evidence 是能解析的指针），并在别的运行先写了它时用 `gstack-decision-trail start <file> <run id>` 打开。Done 之前对照 transcript 审计轨迹，以新行取代错误行而不是编辑旧行，并以 `Attention` 小节收尾报告（给所有者的旗标，或 `No flags`）。完整规则见 [docs/unattended.md](../docs/unattended.md#the-decision-trail)。

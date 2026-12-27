@@ -39,7 +39,7 @@ hooks:
 # /freeze — 将编辑限制到某个目录
 
 把文件编辑锁定到指定目录。任何针对允许路径之外文件的 Edit、Write 或
-NotebookEdit 操作都会被**阻止**（不只是
+NotebookEdit 操作一律**阻止**（不只是
 警告）。
 
 ```bash
@@ -52,7 +52,7 @@ echo '{"skill":"freeze","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","repo":"'$(basen
 
 询问用户要把编辑限制到哪个目录。使用 AskUserQuestion：
 
-- 问题："要把编辑限制到哪个目录？该路径之外的文件将被禁止编辑。"
+- 问题："要把编辑限制到哪个目录？该路径之外的文件禁止编辑。"
 - 文本输入（而非多选），由用户输入路径。
 
 一旦用户提供了目录路径：
@@ -64,8 +64,8 @@ bash "$HOME/.claude/skills/gstack/freeze/bin/freeze-state.sh" set "<user-provide
 
 仅在 helper 成功时才报告成功。遇到 `FREEZE_BUSY` 或意外状态时，保持原样，并请用户在活跃写入器结束后再检查恢复；绝不直接写入或删除状态文件。
 
-告诉用户："编辑现在被限制在 `<path>/` 内。该目录之外的任何 Edit、Write 或
-NotebookEdit 都将被阻止。要更改边界，再次运行 `/freeze`。
+告诉用户："编辑现在限制在 `<path>/` 内。该目录之外的任何 Edit、Write 或
+NotebookEdit 一律阻止。要更改边界，再次运行 `/freeze`。
 要移除它，运行 `/unfreeze`。"
 
 ## 工作原理
@@ -78,9 +78,9 @@ NotebookEdit（Jupyter notebook）调用中读取 `notebook_path`（与 /careful
 （必须嵌套在 `hookSpecificOutput` 之下，Claude Code 会忽略
 顶层的 `permissionDecision`）。
 
-极性为 fail-closed（默认拒绝）：hook 无法解析的工具载荷会被拒绝而不是
+极性为 fail-closed（默认拒绝）：hook 无法解析的工具载荷按拒绝处理而不是
 放行，fail-open 的边界不是边界。可以解析但两个路径字段都不存在的载荷
-（非文件工具）会被放行。拒绝时会点名工具、路径字段、边界
+（非文件工具）放行。拒绝时会点名工具、路径字段、边界
 和 `/unfreeze`。符号链接会解析到其最终（FINAL）分量，因此位于边界
 之内、指向边界之外的符号链接会按其
 目标接受检查。

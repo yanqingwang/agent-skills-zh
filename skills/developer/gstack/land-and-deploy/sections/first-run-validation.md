@@ -1,24 +1,20 @@
 <!-- AUTO-GENERATED from first-run-validation.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->
 > **中文汉化版** · 上游：[garrytan/gstack](https://github.com/garrytan/gstack) · 原文件：`land-and-deploy/sections/first-run-validation.md` · License: MIT
-> 翻译日期：2026-10-26 · 同步状态：上游 HEAD（2026-10-26 快照）· AI 辅助翻译 + 人工校对
+> 翻译日期：2026-12-27 · 同步状态：上游 HEAD（2026-12-27 快照）· AI 辅助翻译 + 人工校对
 > 术语以 [GLOSSARY.md](../../../../../GLOSSARY.md) 为准；代码块、命令与生成注释保持原文。本文件为翻译作品，非上游官方中文版。
 
-## Step 1.5（dry-run 流程）：首次运行/配置变更验证
+## Step 1.5（dry-run 流程）：首次运行 / 配置变更校验
 
-你在这里是因为骨架的 Step 1.5 检测打印了 `FIRST_RUN` 或
-`CONFIG_CHANGED`（`CONFIRMED` 的运行绝不读本节）。还没有任何东西被
-合并或部署。
+你走到这里，是因为骨架中的 Step 1.5 检测打印了 `FIRST_RUN` 或 `CONFIG_CHANGED`（`CONFIRMED` 的运行绝不读本节）。还没有任何东西被 merge 或部署。
 
-**CONFIG_CHANGED：**说"你的部署配置变了，我再验证一遍。"
-**FIRST_RUN：**说"这是本项目的第一次运行。我会检测部署设置、测试
-只读访问，并在请求批准之前给你看合并会触发什么。"
-两者都走 1.5a-e。每项检查都用平实语言解释；本 dry run 不部署任何
-东西。
+**CONFIG_CHANGED：** 说"你的部署配置变了；我会重新校验一遍。"
+**FIRST_RUN：** 说"这是本项目的第一次运行。我会探测环境、测试只读访问，并在请求批准之前展示 merge 会触发什么。"
+两者都走 1.5a-e。用平实的语言解释每项检查；这次 dry run 不部署任何东西。
 
-### 1.5a：部署基础设施检测
+### 1.5a：部署基础设施探测
 
-运行部署配置引导，检测平台与设置：
+运行部署配置引导，探测平台与设置：
 
 ```bash
 # Check for persisted deploy config in CLAUDE.md
@@ -51,19 +47,15 @@ for f in $(find .github/workflows -maxdepth 1 \( -name '*.yml' -o -name '*.yaml'
 done
 ```
 
-CLAUDE.md 里找到 `PERSISTED_PLATFORM` 与 `PERSISTED_URL` 就直接用，
-跳过手工检测。没有持久化配置就用自动检测的平台指导部署验证。什么
-都没检测到就经下方决策树的 AskUserQuestion 问用户。
+若在 CLAUDE.md 中找到了 `PERSISTED_PLATFORM` 与 `PERSISTED_URL`，直接使用它们并跳过手工探测。没有持久化配置时，用自动探测到的平台引导部署核验。什么都没探测到时，在下方决策树里经 AskUserQuestion 问用户。
 
-想把部署设置持久化给以后用，建议用户跑 `/setup-deploy`。
+想为以后的运行持久化部署设置时，建议用户运行 `/setup-deploy`。
 
-解析输出并记录：检测到的平台、生产 URL、部署工作流（若有）及
-CLAUDE.md 里的既有配置。
+解析输出并记录：探测到的平台、生产 URL、部署工作流（如有）、以及来自 CLAUDE.md 的任何持久化配置。
 
-### 1.5b：命令验证
+### 1.5b：命令校验
 
-逐个测试检测到的只读命令。先在 1.5c 收集 staging 事实，再展示下方
-合并验证表；本 dry run 期间不触发任何部署。
+测试每条探测到的只读命令。在展示下方合并校验表之前，先在 1.5c 收集 staging 事实；本次 dry run 不运行任何部署触发。
 
 ```bash
 # Test gh auth (already passed in Step 1, but confirm)
@@ -78,7 +70,7 @@ gh auth status 2>&1 | head -3
 # curl -sf {production-url} -o /dev/null -w "%{http_code}" 2>/dev/null
 ```
 
-按检测到的平台跑相关命令。结果汇入这张表：
+按探测到的平台运行相关的命令。把结果填进这张表：
 
 ```
 ╔══════════════════════════════════════════════════════════╗
@@ -107,101 +99,68 @@ gh auth status 2>&1 | head -3
 ╚══════════════════════════════════════════════════════════╝
 ```
 
-**验证失败是 WARNING，不是 BLOCKER**（`gh auth status` 除外，它在
-Step 1 就该失败）。`curl` 失败时注明"我够不到那个 URL，可能是网络问
-题、需要 VPN，或地址不对。健康验证不可用。"平台 CLI 未安装时注明
-"本机没装 {platform} CLI。平台状态不可用。HTTP 检查只能显示可达性，
-看不到已部署的版本；我需要配置好的触发器及其部署证据。"
+**校验失败是 WARNING，不是 BLOCKER**（`gh auth status` 除外—它在 Step 1 已失败）。`curl` 失败时注明"我连不上那个 URL—可能是网络问题、需要 VPN，或地址不对。健康核验不可用。"平台 CLI 未安装时注明"{platform} CLI 没装在这台机器上。平台状态不可用。HTTP 检查只能说明可达性，不能说明部署的版本；我需要配置的触发器及其部署证据。"
 
-### 1.5c：Staging 检测
+### 1.5c：staging 探测
 
-按此顺序检查 staging 环境：
+按这个顺序检查 staging 环境：
 
-1. **CLAUDE.md 持久化配置：**在 Deploy Configuration 节找 staging
-   URL：
+1. **CLAUDE.md 持久化配置：** 在 Deploy Configuration 一节找 staging URL：
 ```bash
 grep -i "staging" CLAUDE.md 2>/dev/null | head -3
 ```
 
-2. **GitHub Actions staging 工作流：**找名字或内容含 "staging" 的工
-   作流文件：
+2. **GitHub Actions staging 工作流：** 检查名称或内容带 "staging" 的工作流文件：
 ```bash
 for f in $(find .github/workflows -maxdepth 1 \( -name '*.yml' -o -name '*.yaml' \) 2>/dev/null); do
   [ -f "$f" ] && grep -qiE "staging" "$f" 2>/dev/null && echo "STAGING_WORKFLOW:$f"
 done
 ```
 
-3. **Vercel/Netlify 预览部署：**在 PR 状态检查里找预览 URL：
+3. **Vercel/Netlify preview 部署：** 检查 PR 状态检查里的 preview URL：
 ```bash
 gh pr checks "$PR_NUMBER" --repo "$REPO" --json name,state,bucket,link
 ```
-找名字含 "vercel"、"netlify" 或 "preview" 的检查，并检查其 link 里
-的预览 URL。check-details 链接不一定是预览本身。
+找名称含 "vercel"、"netlify" 或 "preview" 的检查，并查看其链接中的 preview URL。检查详情链接不一定是 preview 本身。
 
-记录的是候选，不是"该版本已部署"的证明。Step 3.5 每次运行刷新部署
-事实，并在合并前处理任何真正的 staging 优先请求。
+记录的是候选，不是"该版本已部署"的证明。Step 3.5 每次运行都会刷新部署事实，并在 merge 之前处理任何真正的 staging-first 请求。
 
 ### 1.5d：就绪预览
 
-告诉用户："合并任何 PR 之前，我会跑一系列就绪检查：代码评审、测试、
-文档、PR 准确性。给你看看在这个项目里是什么样。"
-
-预览 Step 3.5 将运行的就绪检查（不重跑测试）：
+告诉用户："merge 一个 PR 之前我问三件事：测试是否恰好在这个 commit 上通过、是否还有严重的未决项、以及不可撤销的改动是否获得过第二意见。我还会检查 changelog、文档与 PR 描述。下面是针对这个 PR 的检查结果。"
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-review-read 2>/dev/null
+GH_REPO="$REPO" ~/.claude/skills/gstack/bin/gstack-land-check --pr "$PR_NUMBER" --sha "$(gh pr view "$PR_NUMBER" --repo "$REPO" --json headRefOid -q .headRefOid)"
 ```
 
-展示评审状态摘要：哪些评审跑过、多久没更新。同时检查 CHANGELOG.md
-与 VERSION 是否已更新。
+用平实的语言展示它的各行；这里没有任何东西会停下。同时检查 CHANGELOG.md 与 VERSION 是否已更新。
 
-用平实语言解释："合并时我会检查：代码最近评审过吗？测试通过吗？
-CHANGELOG 更新了吗？PR 描述准确吗？有不对的地方，合并前我会标出
-来。"
+### 1.5e：dry-run 确认
 
-### 1.5e：Dry-run 确认
+告诉用户："我探测到的就是这些。看看上面的表—这与你项目实际的部署方式一致吗？"
 
-告诉用户："我检测到的就是这些。看看上面的表，它和你项目实际的部署
-方式一致吗？"
+经 AskUserQuestion 把完整的 dry-run 结果呈现给用户：
 
-经 AskUserQuestion 呈现完整 dry-run 结果：
+- **重新锚定：** "这是 [project] 在 [branch] 分支上的首次部署 dry-run。上面是我对你部署基础设施的探测结果。还没有 merge 或部署任何东西—这只是我对你的环境的理解。"
+- 展示上方 1.5b 的基础设施校验表。
+- 列出命令校验的所有警告，配平实语言的解释。
+- 探测到 staging 时："我发现了 {url/workflow}。staging URL 不能证明生产被守住。merge 之前我会检查触发器；之后我可以核验既有的 staging 部署，但生产可能已经上线。"
+- 没探测到 staging 时："我没找到 staging。我会在请你批准之前识别 merge 触发了什么。"
+- **RECOMMENDATION:** 全部校验通过选 A。有问题要修选 B。想先更细致地配置选 C，它会运行 /setup-deploy。
+- A) 没错—我的项目就是这么部署的。开始吧。（完整度：10/10）
+- B) 有些不对—让我告诉你哪里不对。（完整度：10/10）
+- C) 我想先更仔细地配置一遍（运行 /setup-deploy）（完整度：10/10）
 
-- **重新落地：**"这是 [project] 在 [branch] 分支的首次部署 dry-run。
-  上面是我对你的部署基础设施的检测结果。还没有合并或部署任何东西，
-  这只是我对你的设置的理解。"
-- 展示上方 1.5b 的基础设施验证表。
-- 列出命令验证的任何警告，附平实语言解释。
-- 检测到 staging："我找到了 {url/workflow}。staging URL 不能证明生
-  产被 hold 住。合并前我会检查触发器；合并后我可以验证既有 staging
-  部署，但生产可能已经上线。"
-- 未检测到 staging："没找到 staging。请求批准之前，我会弄清合并会
-  触发什么。"
-- **RECOMMENDATION：**全部验证通过选 A。有问题要修选 B。想更细致
-  配置选 C 跑 /setup-deploy。
-- A) 没错，我的项目就是这么部署的。开始吧。（Completeness: 10/10）
-- B) 有出入，我来告诉你哪里不对（Completeness: 10/10）
-- C) 我想先更仔细地配置一下（跑 /setup-deploy）（Completeness:
-  10/10）
+**选 A 时：** 说"环境确认。我会保存它的指纹、跳过无变化的 dry run，但在每次 merge 批准之前仍会刷新部署事实。"
 
-**选 A：**说"设置已确认。我会保存它的指纹，跳过未变更的 dry run，
-并且每次合并批准前仍会刷新部署事实。"
-
-保存部署配置指纹，以便将来检测变更：
+保存部署配置指纹，以便日后检测变化：
 ```bash
-GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
-SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null)
-mkdir -p "$GSTACK_STATE_ROOT"/projects/$SLUG
-CURRENT_HASH=$(sed -n '/## Deploy Configuration/,/^## /p' CLAUDE.md 2>/dev/null | shasum -a 256 | cut -d' ' -f1)
-WORKFLOW_HASH=$(find .github/workflows -maxdepth 1 \( -name '*deploy*' -o -name '*cd*' \) 2>/dev/null | xargs cat 2>/dev/null | shasum -a 256 | cut -d' ' -f1)
-echo "${CURRENT_HASH}-${WORKFLOW_HASH}" > "$GSTACK_STATE_ROOT"/projects/$SLUG/land-deploy-confirmed
+~/.claude/skills/gstack/bin/gstack-deploy-fingerprint save
 ```
 继续 Step 2。
 
-**选 B：****STOP。**"告诉我你的设置哪里不同，我来调整。也可以跑
-`/setup-deploy` 走一遍完整配置。"
+**选 B 时：** **STOP。** "告诉我你的环境有什么不同，我来调整。你也可以运行 `/setup-deploy` 走一遍完整配置。"
 
-**选 C：****STOP。**"运行 `/setup-deploy` 会详细过一遍你的部署平
-台、生产 URL 和健康检查。它把所有东西存进 CLAUDE.md，下次我就确切
-知道该做什么。跑完后再运行 `/land-and-deploy`。"
+**选 C 时：** **STOP。** "运行 `/setup-deploy` 会详细走一遍你的部署平台、生产 URL 与健康检查。它把所有东西存进 CLAUDE.md，下次我就确切知道该做什么。完成后重新运行 `/land-and-deploy`。"
 
 ---

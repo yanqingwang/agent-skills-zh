@@ -1,5 +1,5 @@
 > **中文汉化版** · 上游：[nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) · 原文件：`.claude/skills/ui-styling/references/tailwind-customization.md` · License: MIT
-> 翻译日期：2026-11-13 · 同步状态：上游 HEAD（2026-11-13 快照）· AI 辅助翻译 + 人工校对
+> 翻译日期：2026-12-27 · 同步状态：上游 HEAD（2026-12-27 快照）· AI 辅助翻译 + 人工校对
 > 术语以 [GLOSSARY.md](../../../../../GLOSSARY.md) 为准；代码块、命令与 frontmatter 字段名保持原文。本文件为翻译作品，非上游官方中文版。
 
 # Tailwind CSS 定制
@@ -71,7 +71,7 @@
 }
 ```
 
-### 语义颜色
+### 语义色
 
 ```css
 @theme {
@@ -87,7 +87,7 @@
 <div class="border-error">Error state</div>
 ```
 
-## 字体排印定制
+## 字体排版定制
 
 ### 自定义字体
 
@@ -194,7 +194,7 @@
 
 ## 层级组织
 
-把 CSS 组织进层级：
+把 CSS 组织进各层级：
 
 ```css
 @layer base {
@@ -278,6 +278,16 @@
 ```
 
 ## 插件
+
+Tailwind CSS v4 不会自动加载 `tailwind.config.js` 或 `.ts`。在 v4 项目中，下文的配置示例需要在主 CSS 文件里加上这一行，路径相对该 CSS 文件：
+
+```css
+/* src/index.css */
+@import "tailwindcss";
+@config "../tailwind.config.js";
+```
+
+`safelist` 选项是个例外：v4 不支持它。请改用 CSS 文件中的 `@source inline()`（v4.1 及以上）。
 
 ### 官方插件
 
@@ -477,11 +487,11 @@ export default {
 
 ## 最佳实践
 
-1. **简单定制用 @theme**：优先基于 CSS 的定制方式
-2. **克制地抽取组件**：只为真正重复的模式使用 @apply
-3. **利用设计令牌**：在 @theme 中定义自定义 token
-4. **层级组织**：保持 base、components 与 utilities 分离
-5. **复杂逻辑用插件**：高级定制用插件实现
-6. **测试深色模式**：确保自定义颜色在两种主题下都正常
-7. **为自定义工具类写文档**：加注释说明自定义类
-8. **语义化命名**：用有描述性的名字（primary 而非 blue）
+1. **简单定制用 @theme**：优先选择基于 CSS 的定制方式
+2. **克制地抽取组件**：@apply 只用于真正重复的模式
+3. **善用设计 token**：在 @theme 中定义自定义 token
+4. **层级组织**：保持 base、components、utilities 相互分离
+5. **复杂逻辑交给插件**：高级定制用插件实现
+6. **测试深色模式**：确保自定义颜色在两种主题下都成立
+7. **为自定义工具类写文档**：加注释说明自定义类的用途
+8. **语义化命名**：用描述性名称（primary 而不是 blue）

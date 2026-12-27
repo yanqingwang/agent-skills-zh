@@ -66,10 +66,10 @@
 | `title` | 总是 | 发现标题，按原文引用 |
 | `status` | 总是 | `patch_written`、`declined` 或 `skipped_stale` |
 | `summary` | `patch_written` | 一行：根因与改动做了什么 |
-| `confirmed` | 因未确认而被拒的 `declined` 单元 | `false`：验证者指出了改动前代码中挫败该发现利用方式的所在，因此该单元以未确认被拒；`true` 会被接受并带入 `patches.jsonl`，但不渲染任何东西；其余情况省略；在 `skipped_stale` 单元上被忽略 |
+| `confirmed` | 因未确认而被拒的 `declined` 单元 | `false`：验证者指出了改动前代码中挫败该发现利用方式的所在，因此该单元以未确认被拒；`true` 会通过校验并带入 `patches.jsonl`，但不渲染任何东西；其余情况省略；在 `skipped_stale` 单元上被忽略 |
 | `attempts` | `patch_written` / `declined` | 修复尝试次数：生成器被派发过的单元记 1，走过修订轮的记 2；只有工作区无法打开的被拒单元才记 0；在 `skipped_stale` 单元上被忽略 |
 | `claims` | `patch_written`（三项全要）；否则为验证者陈述过的那些 | `targeted`、`no_new_vulnerability`、`behaviour_unchanged`，各为 `{state, evidence}`；`state` 为 `CONFIDENT`、`NOT_CONFIDENT` 或 `UNSURE` |
-| `untested` | `patch_written`（必需，true/false） | 项目自己的测试套件没有任何测试执行被补丁代码时为 `true`（验证者临场自写的 harness 不算） |
+| `untested` | `patch_written`（必需，true/false） | 项目自己的测试套件没有任何测试执行触及补丁代码时为 `true`（验证者临场自写的 harness 不算） |
 | `tests_run` | `patch_written` | 验证者逐字记录的测试命令，或 "none possible: …" |
 | `reviewed_paths` | `patch_written` | 验证者的 `REVIEWED_PATHS`（name-status 形式） |
 | `attack_paths` | `patch_written`（必需，没有时为 `[]`）；否则只要有报告过就要 | 新起的 `scan-researcher` 的攻击路径，各为 `{kind, text}`：`kind` 为 `opened`（由改动打开）、`still_reachable`（该发现的利用经另一条路线）或 `set_aside`（既有且与本发现无关），按研究员的标注；在 `confirmed` 为 false 旁报告的通往其他代码的仍可抵达路径也记 `set_aside`；`text` 是路径的它的原话，一行 |
@@ -89,7 +89,7 @@
 - 必需的 `F<n>.diff` 缺失或不含 `diff --git` 节；
 - 记录点名的单元 id 不是 `--prepare` 在 `findings/` 里准备过的。
 
-补丁是逐字节忠实的：git 写出的 diff 原样到达 `F<n>.patch`，包括 CRLF 和非 UTF-8 文件。它还拒绝写到 `CLAUDE-SECURITY-<timestamp>` 报告目录内的 `patches/` 之外的任何地方，所以错误的路径永远不会让任意目录被套上 `.gitignore` 栅栏。拒绝被修正后重跑脚本：绝不变通绕过。
+补丁是逐字节忠实的：git 写出的 diff 原样到达 `F<n>.patch`，包括 CRLF 和非 UTF-8 文件。它还拒绝写到 `CLAUDE-SECURITY-<timestamp>` 报告目录内的 `patches/` 之外的任何地方，所以错误的路径永远不会让任意目录套上 `.gitignore` 栅栏。拒绝被修正后重跑脚本：绝不变通绕过。
 
 ## 产物：`<report dir>/patches/`
 

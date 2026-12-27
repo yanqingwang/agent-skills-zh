@@ -1,10 +1,10 @@
 <!-- AUTO-GENERATED from brain-init.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->
 > **中文汉化版** · 上游：[garrytan/gstack](https://github.com/garrytan/gstack) · 原文件：`setup-gbrain/sections/brain-init.md` · License: MIT
-> 翻译日期：2026-10-26 · 同步状态：上游 HEAD（2026-10-26 快照）· AI 辅助翻译 + 人工校对
-> 术语以 [GLOSSARY.md](../../../../../GLOSSARY.md) 为准；代码块、命令与生成注释保持原文。本文件为翻译作品，非上游官方中文版。
+> 翻译日期：2026-12-27 · 同步状态：上游 HEAD（2026-12-27 快照）· AI 辅助翻译 + 人工校对
+> 术语以 [GLOSSARY.md](../../../../../GLOSSARY.md) 为准；代码块、命令与 frontmatter 字段名保持原文。本文件为翻译作品，非上游官方中文版。
 
-按路径各不相同。只跑 Step 2 所选路径（或 Step 2 选了引擎迁移时的
+按路径各不相同。只执行 Step 2 所选路径（或 Step 2 选了引擎迁移时的
 Switch 流程）对应的下方小节。
 
 ### Path 1（Supabase，已有 URL）
@@ -58,7 +58,7 @@ read_secret_to_env SUPABASE_ACCESS_TOKEN "Paste PAT: "
 经 AskUserQuestion 问档位："选哪个 Supabase 档位？"给出 Free（2 项目
 上限、7 天不活动暂停）与 Pro（$25/月、不暂停、真实使用推荐）。说明
 档位是**组织级**的（按 Management API 契约）：用户按其组织当前档位
-选。Pro 可能需要他们先在 supabase.com 给组织升级。
+来选。Pro 可能需要他们先在 supabase.com 给组织升级。
 
 列出组织、选一个（多个时 AskUserQuestion）：
 
@@ -79,7 +79,7 @@ STOP。
 export DB_PASS=$(openssl rand -base64 24)
 ```
 
-设 SIGINT trap，让被打断的开通可恢复或可删除：
+设一个 SIGINT trap，让被打断的开通可恢复或可删除：
 
 ```bash
 trap 'echo ""; echo "gstack-gbrain: interrupted. In-flight ref: $INFLIGHT_REF"; \
@@ -119,10 +119,10 @@ trap - INT TERM
    密码：第 4 步的 pooler URL 必须带上它（粘贴前替换任何
    `[YOUR-PASSWORD]` 占位符）
 3. 等约 2 分钟让项目初始化
-4. Settings → Database → Connection Pooler → Session → 复制 URL
-   （端口 6543）
+4. Settings → Database → Connection Pooler → Session → 复制 URL（端口
+   6543）
 
-然后走与 Path 1 相同的 密钥读取 + 校验 + 初始化 流程。
+然后走与 Path 1 相同的读密钥 + 校验 + init 流程。
 
 ### Path 3（PGLite 本地）
 
@@ -139,23 +139,23 @@ fi
 gbrain init --pglite --json "$@"
 ```
 
-完成。无网络、无密钥（设了 `VOYAGE_API_KEY` 时，同步期间的 Voyage
-embedding API 调用除外，约 $0.18/百万 token，每仓库几美分）。
+完成。无网络、无秘密（若设置了 `VOYAGE_API_KEY`，同步期间的 Voyage
+embedding API 调用除外—每 1M token 约 $0.18，每个仓库几分钱）。
 
-### Path 4（远程 gbrain MCP：带 bearer token 的 HTTP 传输）
+### Path 4（远程 gbrain MCP — 带 bearer token 的 HTTP transport）
 
-适用于大脑跑在另一台机器上的用户（Tailscale、ngrok、内网或队友的服
-务器）。不装本地 gbrain CLI、无本地 DB。本 Skill 注册远程 MCP 后停
-止；摄取与索引发生在大脑宿主上。
+面向 brain 跑在另一台机器上的用户（Tailscale、ngrok、内网
+LAN 或队友的服务器）。不装本地 gbrain CLI，不建本地 DB。
+本 skill 只注册远程 MCP 然后停止；采集 + 索引都在 brain 宿主机上进行。
 
-**4a. 收集 MCP URL。**提示用户：
+**4a. 收集 MCP URL。** 提示用户：
 
 ```
 Paste your gbrain MCP URL (e.g. https://wintermute.tail554574.ts.net:3131/mcp):
 ```
 
-用普通 `read -r` 读取（无需密钥级防护，URL 本身不是凭证）。校验以
-`https://` 开头（任何非回环主机都要求 TLS）；非 localhost 拒绝
+用普通 `read -r` 读取（无需密钥卫生—URL 本身不是凭证）。校验它以
+`https://` 开头（任何非 loopback 宿主都要求 TLS）；非 localhost 拒绝
 `http://`。
 
 **4b. 经密钥读取 helper 收集 bearer token（绝不走 argv）。**
@@ -166,7 +166,7 @@ read_secret_to_env GBRAIN_MCP_TOKEN "Paste bearer token: " \
   --echo-redacted 's/.\{6\}$/***REDACTED***/'
 ```
 
-**4c. 经 gstack-gbrain-mcp-verify 验证。**跑 helper，捕获分类后的
+**4c. 经 gstack-gbrain-mcp-verify 校验。** 运行 helper；捕获其分类后的
 JSON 输出：
 
 ```bash
@@ -175,17 +175,17 @@ verify_json=$(GBRAIN_MCP_TOKEN="$GBRAIN_MCP_TOKEN" \
 status=$(echo "$verify_json" | jq -r .status)
 ```
 
-`status != "success"` 时，helper 已把失败归类为 NETWORK / AUTH /
-MALFORMED 并输出一行修复提示。把提示放在 `error_text` 的原始错误之
-上呈现，并带着清晰的"修复后重跑 /setup-gbrain"消息 **STOP**。验证
-失败绝不继续 Step 5a：半截注册会让用户留在半坏状态。
+若 `status != "success"`，helper 已把失败归类为 NETWORK / AUTH /
+MALFORMED 并发出一行修复提示。把该提示放在 `error_text` 的原始错误
+之上展示，并以清晰的"修复后重跑 /setup-gbrain"消息 **STOP**。校验失败
+时绝不要继续到 Step 5a—半途注册会让用户留在一个半坏状态。
 
-从验证输出为后续步骤捕获两个值：
-- `SERVER_VERSION`（如 `0.27.1`）：写入 Step 8 的 CLAUDE.md 块。
-- `URL_FORM_SUPPORTED`（`true|false`）：传给 Step 7 的
-  `gstack-artifacts-init`，控制打印哪种形式的大脑管理员接线命令。
+从校验输出捕获两个值供后续步骤使用：
+- `SERVER_VERSION`（如 `0.27.1`）—Step 10 的结论里展示。
+- `URL_FORM_SUPPORTED`（`true|false`）—传给 Step 7 的
+  `gstack-artifacts-init`，控制打印 brain-admin 接线命令的哪种形式。
 
-**4d.（Path 4）提议本地 PGLite 做代码搜索。**问：
+**4d.（Path 4）为代码搜索提供本地 PGLite。** 问：
 
 > D# — Want symbol-aware code search on this machine?
 > Project/branch/task: <one-sentence grounding using detected slug + branch>
@@ -207,7 +207,7 @@ MALFORMED 并输出一行修复提示。把提示放在 `error_text` 的原始�
 >   ❌ Symbol code queries fall back to Grep in this repo's worktrees
 > Net: A = full split-engine; B = remote-only.
 
-**选 A（是）**：以可回滚语义安装并初始化本地 PGLite：
+**选 A（是）**：以可回滚的语义安装 + 初始化本地 PGLite：
 
 ```bash
 ~/.claude/skills/gstack/bin/gstack-gbrain-install || exit $?
@@ -227,30 +227,29 @@ if [ -n "${VOYAGE_API_KEY:-}" ]; then
 fi
 if ! gbrain init --pglite --json "$@"; then
   if [ -n "${BACKUP:-}" ] && [ -f "$BACKUP" ]; then mv "$BACKUP" "$HOME/.gbrain/config.json"; fi
-  echo "gbrain init failed. Existing config (if any) was restored. PGLite at ~/.gbrain/pglite/ may be in a partial state — \`rm -rf ~/.gbrain/pglite\` to reset." >&2
+  echo "gbrain init failed. Existing config (if any) was restored. PGLite at ~/.gbrain/pglite/ may be in a partial state — \`rm -r ~/.gbrain/pglite\` to reset." >&2
   echo "Continuing setup without local code search; you can re-run /setup-gbrain to retry." >&2
 fi
 ```
 
-然后继续 Step 5a。5a 的 remote-http MCP 注册原样运行；本地 PGLite
-与 MCP 注册相互独立（Claude Code 经 MCP 查询远程大脑；`gbrain` CLI
-对本地 PGLite 做 code-def/refs/callers）。
+然后继续 Step 5a。5a 的 remote-http MCP 注册照常运行；本地 PGLite
+独立于 MCP 注册（Claude Code 经 MCP 查询远程 brain；`gbrain` CLI 为
+code-def/refs/callers 对接本地 PGLite）。
 
-**选 B（否）**：跳过安装与初始化。本地引擎保持缺席。
-`gbrain_local_status` 将是 `missing-config`（或未装 gbrain 时的
-`no-cli`）。`/sync-gbrain` 会干净地 SKIP 代码阶段。
+**选 B（否）**：跳过安装 + 初始化。本地引擎保持缺席。
+`gbrain_local_status` 将为 `missing-config`（gbrain 未安装时为
+`no-cli`）。`/sync-gbrain` 会干净地跳过 code 阶段。
 
-**4e. 选 B 时跳过 Step 3、Step 4（其他路径）与 Step 5（本地
-doctor）。**选 A 时 Step 3 已跑（经 gstack-gbrain-install）、Step 4
-已跑（经 `gbrain init --pglite`）；直接跳到 Step 5a。选 B 时
-Step 3/4/5 是空操作；还要跳过 Step 7.5（transcript 摄取），因为
-remote-http 模式下记忆阶段走产物管道。
+**选 B 时跳过 Step 3、Step 4（其他路径）与 Step 5（本地 doctor）。**
+选 A 时，Step 3 已经跑过（经 gstack-gbrain-install）、Step 4 已经跑过
+（经 `gbrain init --pglite`）：直接跳到 Step 5a。选 B 时，Step 3/4/5
+皆为空操作；同时跳过 Step 7.5（transcript 摄取），因为 remote-http
+模式下 memory 阶段走 artifacts 管线。
 
 bearer token（`GBRAIN_MCP_TOKEN`）留在进程环境里，直到 Step 5a 的
-`claude mcp add --header` 消费它；然后立即
-`unset GBRAIN_MCP_TOKEN`。token 安全权衡记录在
-`setup-gbrain/memory.md`：`claude mcp add` 期间短暂的 argv 暴露，静
-息状态在 `~/.claude.json` mode 0600。
+`claude mcp add --header` 消费它；随后立即 `unset GBRAIN_MCP_TOKEN`。
+token 安全权衡记录在 `setup-gbrain/memory.md`：`claude mcp add`
+期间的短暂 argv 暴露，静止状态存于 `~/.claude.json` mode 0600。
 
 ### Switch（从 detect 的既有引擎状态）
 
@@ -261,7 +260,7 @@ timeout 180s gbrain migrate --to supabase --url "$URL" --json
 timeout 180s gbrain migrate --to pglite --json
 ```
 
-`timeout` 返回 124（超时退出码）时，转述这条消息（"Migration
+`timeout` 返回 124（超时的 exit code）时：展示这条消息（"Migration
 didn't complete in 3 minutes — another gstack session may be holding a
 lock on the source brain. Close other workspaces and re-run
 `/setup-gbrain --switch`. Your original brain is untouched."）。STOP。

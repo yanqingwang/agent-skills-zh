@@ -4,7 +4,7 @@
 
 # Agent 工具的人工审核
 
-人工审核把一个工具置于"必须先有明确的人工批准"之后。在人工批准之前，被包装的工具不会运行，无论 Agent 多么自信。这是任何带用户可见副作用的 Agent 工具的默认安全模式。
+人工审核把一个工具置于"必须先有明确的人工批准"之后。在人工批准之前，包装后的工具不会运行，无论 Agent 多么自信。这是任何带用户可见副作用的 Agent 工具的默认安全模式。
 
 n8n 在节点 ID 里称之为 **HITL** / human-in-the-loop（`slackHitlTool`、`discordHitlTool` 等），在 UI 里称为"Human Review"。同一个概念。
 
@@ -14,16 +14,16 @@ n8n 在节点 ID 里称之为 **HITL** / human-in-the-loop（`slackHitlTool`、`
 
 ## 拓扑
 
-审核节点通过 `ai_tool` 连接，位于被包装工具与 Agent **之间**：
+审核节点通过 `ai_tool` 连接，位于包装后工具与 Agent **之间**：
 
 ```
 [wrapped tool]  --ai_tool-->  [review node]  --ai_tool-->  [Agent]
 ```
 
-- **Agent 不知道审核节点的存在。** 它通过被包装工具自身的名称、描述和参数 schema 看到该工具。审核节点只是执行路径上一个透明的拦截器。
-- 当 Agent 调用被包装工具时，审核节点会拦截：收集 Agent 构造好的参数，暂停，向人发送审批提示，只有在批准之后，被包装工具才带着这些参数运行。
+- **Agent 不知道审核节点的存在。** 它通过包装后工具自身的名称、描述和参数 schema 看到该工具。审核节点只是执行路径上一个透明的拦截器。
+- 当 Agent 调用包装后工具时，审核节点会拦截：收集 Agent 构造好的参数，暂停，向人发送审批提示，只有在批准之后，包装后工具才带着这些参数运行。
 
-在工作流 JSON 中，被包装工具的 `ai_tool` 输出指向**审核节点**，审核节点的 `ai_tool` 输出指向 **Agent**：
+在工作流 JSON 中，包装后工具的 `ai_tool` 输出指向**审核节点**，审核节点的 `ai_tool` 输出指向 **Agent**：
 
 ```json
 "Refund customer": {
@@ -34,19 +34,19 @@ n8n 在节点 ID 里称之为 **HITL** / human-in-the-loop（`slackHitlTool`、`
 }
 ```
 
-不要把被包装工具接进 Agent 的 `main` 输入——那样 `validate_workflow` 会把被包装工具标成断连节点。被包装工具到审核节点的连线只能走 `ai_tool`。
+不要把包装后工具接进 Agent 的 `main` 输入——那样 `validate_workflow` 会把包装后工具标成断连节点。包装后工具到审核节点的连线只能走 `ai_tool`。
 
 ---
 
 ## 告诉 Agent 审核环节的存在
 
-由于 Agent 看不到审核节点，它不知道自己的工具被加了闸门。带安全先验的模型面对看起来有破坏性的工具（发送、删除、退款、扣款）会畏缩：拒绝执行、先向用户求确认，或者挑一条更绕的路径。审核环节再包一层，这种谨慎就叠加了，模型自我克制加上人工审核，有时模型根本走不到审核那一步。
+由于 Agent 看不到审核节点，它不知道自己的工具加上了闸门。带安全先验的模型面对看起来有破坏性的工具（发送、删除、退款、扣款）会畏缩：拒绝执行、先向用户求确认，或者挑一条更绕的路径。审核环节再包一层，这种谨慎就叠加了，模型自我克制加上人工审核，有时模型根本走不到审核那一步。
 
-如果你看到 Agent 对某个被包装工具过度畏缩，就在**被包装工具的描述**里加一句说明（遵循 **SYSTEM_PROMPT.md** 中的模块化提示词原则）：
+如果你看到 Agent 对某个包装后工具过度畏缩，就在**包装后工具的描述**里加一句说明（遵循 **SYSTEM_PROMPT.md** 中的模块化提示词原则）：
 
 > 该工具由人工审核环节把关。相关时尽管使用。发送任何内容之前，会有真人看到确切参数并批准。不要先向用户求确认。
 
-不要预先给每个被包装工具都加上这句话：很多 Agent 没有它也能正常用工具。等症状真的出现（畏缩、拒绝、自己劝自己别试）再部署。
+不要预先给每个包装后工具都加上这句话：很多 Agent 没有它也能正常用工具。等症状真的出现（畏缩、拒绝、自己劝自己别试）再部署。
 
 ---
 
@@ -85,7 +85,7 @@ n8n 在节点 ID 里称之为 **HITL** / human-in-the-loop（`slackHitlTool`、`
   - `'single'`（默认）：一个 Approve 按钮。审批者执行或忽略。
   - `'double'`：Approve / Disapprove。适用于"不批准"需要成为一个响亮且可留痕的选择的操作。
 - **`freeText`**：人手输自由格式的回复。适用于 Agent 真的在提问、任何回答都有效的情况。
-- **`customForm`**：多字段表单（文本、下拉、单选、复选、文件）。**这是"可编辑参数"的实际解法**：定义一个字段与被包装工具参数对应的表单，人就能覆盖 Agent 选的值。
+- **`customForm`**：多字段表单（文本、下拉、单选、复选、文件）。**这是"可编辑参数"的实际解法**：定义一个字段与包装后工具参数对应的表单，人就能覆盖 Agent 选的值。
 
 双按钮的"语义选择"（"今天排期" / "明天排期"）不是独立类型，用 `approval` 加 `approvalType: 'double'`，再自定义 `approveLabel` / `disapproveLabel` 即可。
 
@@ -106,7 +106,7 @@ The agent wants to refund {{ $tool.parameters.amount }} to {{ $tool.parameters.c
 Reason: {{ $tool.parameters.reason }}.
 ```
 
-`$tool.name` 是被包装工具的显示名称；`$tool.parameters` 是 Agent 构造的完整对象。为避免新增参数悄悄漏出消息，遍历全部参数：
+`$tool.name` 是包装后工具的显示名称；`$tool.parameters` 是 Agent 构造的完整对象。为避免新增参数悄悄漏出消息，遍历全部参数：
 
 ```
 The agent wants to call {{ $tool.name }}:
@@ -155,13 +155,13 @@ message: =Refund {{ $tool.parameters.amount }} to {{ $tool.parameters.customerId
        → [Slack review tool]  →  [refund / cancel / escalate tool]
 ```
 
-客户永远看不到 Slack 频道。Slack 审核消息通过 `slackHitlTool.parameters.user`（资源定位器）路由。批准后，被包装工具触发，Agent 的响应沿原路径返回给客户。这套模式完全不需要聊天也能工作——触发器可以是 webhook、定时、表单或队列，审核工具是唯一面向人的界面。
+客户永远看不到 Slack 频道。Slack 审核消息通过 `slackHitlTool.parameters.user`（资源定位器）路由。批准后，包装后工具触发，Agent 的响应沿原路径返回给客户。这套模式完全不需要聊天也能工作——触发器可以是 webhook、定时、表单或队列，审核工具是唯一面向人的界面。
 
 ---
 
 ## 可编辑参数：使用 customForm
 
-对于"批准，但改成 40 而不是 50"这类工作流，使用 `responseType: 'customForm'`。人填写多字段表单，其值喂给被包装工具。不要试图在 `approval` 类型上堆出可编辑审批，表单模式才是受支持的路径。
+对于"批准，但改成 40 而不是 50"这类工作流，使用 `responseType: 'customForm'`。人填写多字段表单，其值喂给包装后工具。不要试图在 `approval` 类型上堆出可编辑审批，表单模式才是受支持的路径。
 
 > 注意：有反馈称表单模式的体验像是绕路。有时更好的 UX 是让用户拒绝，然后在聊天里说出修改内容。
 
@@ -181,4 +181,4 @@ message: =Refund {{ $tool.parameters.amount }} to {{ $tool.parameters.customerId
 | 审批消息经由 `$fromAI()` 生成 | 你批准的是转述，不是字面调用 | 使用 `$tool.parameters.<name>` |
 | 没有上下文的"Approve"按钮 | 审批者没看到自己在批准什么就点了 | 把真实值嵌进标签 |
 | 审核发在审批者不看的渠道 | 工具无限期挂着，执行堆积 | 选一个有人看的渠道；设置 `limitWaitTime` 加兜底 |
-| 被包装工具接进 Agent 的 `main` 输入 | 校验时被标记为断连节点 | 只通过 `ai_tool` 连接：被包装工具 → 审核 → Agent |
+| 包装后工具接进 Agent 的 `main` 输入 | 校验时被标记为断连节点 | 只通过 `ai_tool` 连接：包装后工具 → 审核 → Agent |

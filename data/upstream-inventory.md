@@ -376,3 +376,20 @@
 | wshobson/agents | ml-pipeline-workflow、istio-traffic-management |
 
 **累计：66 登记 / 65 监控 / 262 SKILL 译件 / 5,122 原样件（2026-11-12，第十三批）。**
+
+## 十七、2026-12-27 番茄小说系仓库核验（不收录）与工单持久化 bug 修复
+
+**背景**：用户问询「番茄姐的仓库」是否需要同步收录。GitHub 检索定位到番茄小说（字节免费网文平台）相关的 6 个 Agent Skill/工具仓库：
+
+| 仓库 | 星标 | License | 核验结论 |
+|---|---:|---|---|
+| crispens/fanqiecli | 970 | **自定义中文《许可协议》（NOASSERTION）** | ❌ 双重排除：非标准宽松许可（原则 #2）+ **SKILL.md/正文即中文（中文原生）** |
+| 304769384-png/fanqie-novel-skill | 117 | **无 License 文件** | ❌ 双重排除：原则 #2 + 中文原生（SKILL.md description/正文实测中文） |
+| fysh1010/mcp-server-fanqie | 62 | MIT | ❌ MCP Server/工具型 + 中文原生，非 drop-in Skill |
+| WindXRan/fanqie-radar | 44 | MIT | ❌ 扫榜工作台/MCP + 中文原生 |
+| amm10090/fanqie-publisher-skill | 25 | MIT | ❌ Playwright 发布工具 + 中文原生 |
+| QQ-L-XX/novel-deconstruct | 21 | MIT | ❌ 中文原生拆书技能（描述与正文中文） |
+
+**结论**：全部**中文原生**（SKILL.md 正文即中文，无需汉化），其中最大的两个另有 License 问题。按"中文原生不翻译 + 无宽松许可不收录"双重口径，**不做收录、不纳入监控**，此决策记录在案。
+
+**同步机制修复（重要）**：`sync_daily.py` 工单持久化段从磁盘重读 pstate，把本轮内存中新建的工单整体丢弃——自 2026-11-01（96f9f94）起每次 CI 检测到翻译件上游变更，工单都在当轮结尾丢失（11-03 会话曾人工重建 13 件、12-13 会话重译 humanizer，均是对该 bug 的手工补救）。本次修复后重建 12-27 检出的 **72 个重译工单**（gstack 52 / emilkowalski 10 / rea 4 / planning-with-files 2 / ui-ux 2 / diagram-design 1 / Waza 1），并验证工单可跨轮存续。

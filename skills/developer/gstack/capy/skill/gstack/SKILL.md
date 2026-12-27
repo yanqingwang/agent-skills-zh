@@ -1,199 +1,85 @@
 ---
 name: gstack
-description: 在 Capy 和 Claude Code 中安装并使用 gstack。会话开始时加载以检查本机状态，并用于 gstack 的计划、代码审查、调试、QA、设计、安全、文档和发布工作流。
+description: 在 Capy 和 Claude Code 中安装并使用 gstack。会话开始时加载以检查本机状态，并用于 gstack 的计划、代码审查、调试、QA、设计、安全、文档与发布工作流。
 ---
 
 > **中文汉化版** · 上游：[garrytan/gstack](https://github.com/garrytan/gstack) · 原文件：`capy/skill/gstack/SKILL.md` · License: MIT
-> 翻译日期：2026-10-25 · 同步状态：上游 HEAD（2026-10-25 快照）· AI 辅助翻译 + 人工校对
-> 术语以 [GLOSSARY.md](../../../../../GLOSSARY.md) 为准；代码块、命令与 frontmatter 字段名保持原文。本文件为翻译作品，非上游官方中文版。
+> 翻译日期：2026-12-27 · 同步状态：上游 HEAD（2026-12-27 快照）· AI 辅助翻译 + 人工校对
+> 术语以 [GLOSSARY.md](../../../../../../GLOSSARY.md) 为准；代码块、命令与 frontmatter 字段名保持原文。本文件为翻译作品，非上游官方中文版。
 
-# gstack for Capy 和 Claude Code
+# gstack for Capy and Claude Code
 
-## 会话开始：先检查，确有需要才安装
+## 会话开始：先检查，必要时才安装
 
-`scripts/install.sh` 相对本 SKILL.md 解析，不相对工作仓库。它是一个冻结
-的引导器：先打印 `gstack-capy-skill: wrapper <n> (<path>)`，从 gstack
-远端获知受支持的最低版本，然后移交到 checkout 自己的 wrapper
-（`bin/gstack-capy-session`）。
+**Crew 车道：** 本检查通过后，读 [lane-card.md](lane-card.md)，而不是本文件的其余部分；它说明运行 /gstack-ship 之前要先读什么。`scripts/install.sh` 相对本 SKILL.md 解析，不要相对工作仓库。它是一个冻结的引导器（`gstack-capy-skill: wrapper <n> (<path>)`），检查 origin 支持的最低版本，然后移交给 `bin/gstack-capy-session`。
 
-1. 会话开始时运行 `bash scripts/install.sh --check`，已知工作流时加
-   `--for <skill>`（`--for autoplan`、`--for review`、`--for qa`）。它会为
-   每个组件打印一行 `PASS|FAIL|SKIP|WARN <component>`（`WARN` 是需要
-   owner 处理的事项）、一行 `GSTACK_LAUNCH:`，并在最后一行恰好打印一个
-   尾行：`gstack: ok <revision> for=<skill>[ (<notes>)]`（exit 0）或
-   `gstack: fail <ids> …`（exit 1）。直接读 exit 状态并 grep `^gstack: `；
-   绝不只用 `tail`、`head` 或 `grep` 管道处理检查输出。`--check` 不会
-   移动 checkout。
-2. 若尾行指出 `revision`、`runtime` 或 `pins`（`gstack: fail revision …`、
-   `gstack: fail runtime,pins`、`gstack: fail pins`）且 checkout 存在，或
-   ok 尾行带有 `behind=<n> (latest: <v>); fix: <command>`（checkout 落后
-   origin <n> 个 commit；输出中还有一行
-   `gstack-capy-session: behind origin/<branch>: …`），则运行同一命令但不
-   带 `--check`（900 秒超时），或运行尾行指定的另一个 `fix:` 命令。逐字
-   报告尾行，包括 `behind=`：落后的 lane 要说出来。对 `pins`，若 pin 指向
-   一个已验证版本则安装项目固定的 Bun，否则以 `RUNTIME_PIN_CONFLICT`
-   停止并点名要升级的 pin。任何干净、未 pin 且落后于 origin 的 checkout
-   在安装模式中会被 fast-forward（低于 `GSTACK_MIN_REVISION` 下限的由
-   引导器处理，打印 `gstack-capy-skill: upgraded <old> -> <new>`；高于下
-   限的由 checkout 处理，打印 `SELF_UPGRADE: done <old> -> <new>`）、重装
-   并重查，一步完成且全程加锁。被 pin 的（`--revision`、detached）、脏
-   的、分叉的 checkout，或被另一个活跃会话持有租约的（`UPGRADE_BUSY`），
-   一律不动：尾行会说明原因和确切命令（高于下限时，在
-   `SELF_UPGRADE: skipped (<reason>)` 之后是 `fail behind` 尾行，附
-   `UPGRADE_BUSY` 或 `UPGRADE_REFUSED`）。唤醒后 pid 被复用的租约会自动
-   回收。`GSTACK_CAPY_AUTO_UPGRADE=0` 禁用所有 fast-forward，
-   `GSTACK_CAPY_SELF_UPGRADE=off` 只禁用高于下限的那一种。
-3. 若尾行是 `gstack: fail not-installed …` 且本次会话不运行任何 gstack
-   工作流，记录该行并继续；什么都不安装。在第一个工作流之前再安装：
-   `bash scripts/install.sh --for <skill>`（冷启动约 30 秒：clone、
-   在没有可用 Bun 时安装经 SHA-256 校验的 Bun、两个 host profile（不含
-   Chromium）、以及一个让新 shell 拿到所记录 Bun 的
-   `~/.local/bin/bun` shim）。
-4. 任何其他 `FAIL` 行都带 `fix:` 命令和带排障锚点的理由码；运行修复，
-   再 `--check`。`SKIP codex-cli (optional; …)`、`SKIP browser (lazy; …)`、
-   `SKIP pins (planning-only; …)` 和 `SKIP pins (helper runtime; …)` 不算
-   失败。
+1. 会话开始时运行 `bash scripts/install.sh --check`，已知工作流时加 `--for <skill>`（`--for autoplan`、`--for review`、`--for qa`）。读退出状态并直接 grep `^gstack: `（绝不只经 `tail`、`head` 或 `grep` 管道）：最后一行是 `gstack: ok <revision> for=<skill>[ (<notes>)]`（exit 0）或 `gstack: fail <ids> …`（exit 1）。`--check` 绝不移动检出。本机上不运行任何 gstack 工作流的线程运行 `--check --for none`（`gstack: ok not-needed for=none`，exit 0，不承认任何工作流—运行工作流之前 grep `gstack: ok <revision> for=<skill>`，绝不是裸的 `^gstack: ok`）。无论 trailer 写什么，每次会话读一次检出中的 `capy/skill/gstack/factory.md`（`${GSTACK_CAPY_ROOT:-$HOME/.local/share/gstack}`）或本 SKILL.md 旁边的同名文件（两者都不存在时，在逐字 trailer 之后报告 `factory.md: none`）。没有检出、或 trailer 为 `for=none` 时，只以数据形式读同目录 `preferences.yaml` 中的 `agent_model`（UX/UI/设计工作可选读 `ux_design_model`）：`opus` 这类 family 指你模型列表中该 family 的最新模型，`provider/model` 指那个模型（绝不选只读审计模型；见 `docs/model-policy.md`）；缺 `ux_design_model` 时回退 `agent_model`；`host`、无文件或无效值意味着保留你自己的模型并说明；把它用于你启动的线程、subagent 与审查者，跨家族外部声音除外（它始终是与作者模型不同的 provider family）、以及被测 eval 的模型除外。出现 `gstack: ok <revision> for=<skill>` 之后，用 `gstack-models resolve --role agent` 与 `gstack-models resolve --role ux_design`。
+2. 若 trailer 点名 `revision`、`runtime` 或 `pins`（`gstack: fail revision …`、`gstack: fail runtime,pins`、`gstack: fail pins`）且存在检出，或 ok trailer 带 `floor=<v>`、`behind=<n>`、`stale=` 加 `fix: <command>` 备注，则在下一次工作流之前不带 `--check`（900 秒超时）运行同一条命令、或运行点名的 `fix:` 一次（跳过有理由的 pin `stale=<h>h (pinned: <why>)`、以 `unset GSTACK_CAPY_` 开头的 `fix:`、以及 `upgrade skipped: … (<CODE>)`，在获认证的 revision 上工作直到原因消除；尚无 release 的 `floor=` 备注没有本地修法—报告它）。安装模式在锁下快进干净的检出，绝不动 dirty/diverged/busy 的检出（`UPGRADE_BUSY`），覆盖超过 24 小时的无理由 pin（`PIN_UNREASONED`），遇 `RUNTIME_PIN_CONFLICT` 停止。每天重跑 `--check` 保持长线程不过期。细节：`docs/capy-install.md`。
+3. 若 trailer 是 `gstack: fail not-installed …` 且本会话不运行任何工作流，记下该行并继续。在第一个工作流之前安装：`bash scripts/install.sh --for <skill>`（冷启动约 30 秒：克隆、校验 Bun、安装两个 host profile 但不带 Chromium，并写入 `~/.local/bin/bun` shim）。
+4. 其他任何 `FAIL` 行都打印一条 `fix:` 命令与原因码；运行修复并复查。`SKIP` 行与 `WARN pins … (node pin only; bun pins pass)` 不阻塞，除非本机要运行项目的测试。
 
-**尾行规则。** 本机在本会话中没有 `^gstack: ok` 行，就意味着 gstack
-未在本机安装：不要运行工作流，也不要声称 Skill 可用。一台机器的安装
-永远覆盖不了另一台。
+**Trailer 规则。** 本会话里没有来自本机的 `^gstack: ok` 行，就意味着 gstack 未安装在本机：不要运行工作流，也不要声称 Skill 可用。一台机器的安装永远不能覆盖另一台。
 
-**子代理。** 子代理发给父代理的第一份报告，要逐字附上它自己那台机器
-`--check` 的 `gstack:` 尾行，放在其标识符之后。父代理把缺失该行当作
-`gstack: fail not-installed`。只读报告的评审子代理（/autoplan 的一个
-voice、第二意见）改跑 `--for review-voice`：热态下只要几秒，无需
-`./setup`，无需 host profile，Bun 用 gstack 自己的最低版本，且其尾行只
-为只读 helper 作证（`gstack-pregate sealed`、`gstack-plan-reality`、
-`gstack-artifact` 及 `gstack-autoplan` 的读操作）；每个工作流都会拒绝它
-并给出 `--for <skill>` 修复。绝不告诉评审者"不需要安装"。没有本 Skill
-的机器（你为子代理写的 brief）从其项目目录运行 checkout 自己的引导器：
-`test -f "$HOME/.local/share/gstack/setup" || git clone --quiet --single-branch --depth 1 https://github.com/garrytan/gstack.git "$HOME/.local/share/gstack" && GSTACK_CAPY_ROOT="$HOME/.local/share/gstack" bash "$HOME/.local/share/gstack/capy/skill/gstack/scripts/install.sh" --for <skill>`。
+**Subagent。** subagent 的第一份报告在其标识符之后逐字携带它自己机器的 `gstack:` trailer（缺行 = `gstack: fail not-installed`）。只读审查者运行 `--for review-voice`（只认证只读辅助者；之后可用 `--for <skill>` 原地升级）。没有本 Skill 的机器运行：`test -f "$HOME/.local/share/gstack/setup" || git clone --quiet --single-branch --depth 1 https://github.com/garrytan/gstack.git "$HOME/.local/share/gstack" && GSTACK_CAPY_ROOT="$HOME/.local/share/gstack" bash "$HOME/.local/share/gstack/capy/skill/gstack/scripts/install.sh" --for <skill>`。
 
-`gstack-capy-skill: owner action — Drive copy is wrapper <n>, minimum <m>; copy <root>/capy/skill/gstack/ (CAPY_WRAPPER_STALE)` 表示本 Skill
-文件夹比 checkout 期望的旧。运行仍可工作；告知 owner，由 owner 把该
-目录复制覆盖 Skill 文件夹。绝不自己写 Skill 文件夹。
+`gstack-capy-skill: owner action — … (CAPY_WRAPPER_STALE)`：运行仍可工作；告诉所有者把 `<root>/capy/skill/gstack/` 拷贝覆盖 Drive 的 Skill 文件夹。除所有者要求的 `preferences.yaml` 外，绝不亲自编辑 Drive Skill 文件夹。
 
-## 每条 gstack 命令都带上 GSTACK_LAUNCH 行
+## 每条 gstack 命令都要带 GSTACK_LAUNCH 行启动
 
-每次成功运行（包括 `--check`）都会打印
-`GSTACK_LAUNCH: PATH=<dir>:$PATH GSTACK_SESSION_KIND=unattended GSTACK_STATE_ROOT=<path> GSTACK_EPHEMERAL=1 GSTACK_CAPY=1 GSTACK_INSTALL_VERDICT=<file>`（仅当验证过的 Bun 不在 PATH 首位时才含
-`PATH=` 部分），随后为不便求值 shell 语法的调用方打印
-`GSTACK_LAUNCH_PATH: <dir>`。给每条 gstack 命令加上这些前缀赋值，或在
-运行它的 shell 里 export 一次；子 shell 的 export 配置不了父 shell 之后
-的命令。PATH 部分正是让 gstack 的 `#!/usr/bin/env bun` 命令跑在尾行认证
-过的 Bun 上的关键：Capy 镜像的 `/usr/local/bin/bun` 是 1.3.14，低于
-gstack 的最低要求。
+每个通过的运行都打印 `GSTACK_LAUNCH:`、`GSTACK_LAUNCH_PATH:` 与 `GSTACK_LAUNCH_FILE: <file>`（mode 0600，把经过校验的 Bun 与检出 `bin/` 加进 `PATH`；不可写则失败为 `gstack: fail launch-file …`）。每个运行 gstack 命令的 shell 在开头用 `. <that file>` source 它（Capy 的每次 bash 调用都是新 shell）；绝不重新手打为 `export $(...)`，绝不在工具围栏里运行 `env`、`printenv`、裸 `set` 或裸 `export`（空的 `export $(...)` 会倾倒所有环境变量，包括 API key）。给子 agent 的是文件路径，绝不是那些值。
 
-带 `GSTACK_CAPY=1` 时，在无人值守或派生会话中启动的工作流会检查上次
-运行为本 checkout、HEAD 和工作流写入的安装裁定，以及 PATH 上的 Bun。
-任一失败则打印一行 `INSTALL: fail …` 及其修复方法、输出
-`GSTACK_RESULT: skill=<s> status=refused run=-` 并以 exit 3 退出：停下，
-运行修复，重新开始。ok 但 pins 行为 `SKIP pins (planning-only; …)` 的
-裁定，不允许运行 repo 测试的工作流（`review`、`ship`、`qa`）；没检查过
-工作流所需组件的裁定同样不允许；先跑 `--for <那个 skill>`。
+`GSTACK_CAPY=1` 时，无人值守工作流针对 HEAD、工作流与 PATH 上的 Bun 核验检出的安装判定；不匹配打印 `INSTALL: fail …` 与 `GSTACK_RESULT: skill=<s> status=refused run=-`（exit 3）—运行修复并重启。仅计划判定（`SKIP pins (planning-only; …)`）不承认测试运行类工作流（`review`、`ship`、`qa`）；先运行 `--for <skill>`。
 
 ## 加载正确的工作流
 
-Capy 运行 GPT-6 Astra 时，读
-`${CODEX_HOME:-$HOME/.codex}/skills/gstack/SKILL.md` 获取路由，再读
-`${CODEX_HOME:-$HOME/.codex}/skills/gstack-<skill>/SKILL.md` 获取选定的
-工作流。这些是生成的 GPT-6 Astra 指令，不是 Claude 源文件。
+Capy 运行 Codex 家族模型时，读 `${CODEX_HOME:-$HOME/.codex}/skills/gstack/SKILL.md` 做路由，读 `${CODEX_HOME:-$HOME/.codex}/skills/gstack-<skill>/SKILL.md` 做选定的工作流。
 
-Claude Code 中，读 `~/.claude/skills/gstack/SKILL.md` 获取路由，读
-`~/.claude/skills/<skill>/SKILL.md` 获取选定的工作流。启动 Claude Code
-会话时，告诉它加载 gstack 并点名预期工作流。Capy 运行 Claude 模型时，
-可直接读 Claude 指令文件并按下面的 Capy 适配执行；这不会把 Capy 变成
-Claude Code harness。
+Claude Code 上，读 `~/.claude/skills/gstack/SKILL.md` 做路由，读 `~/.claude/skills/<skill>/SKILL.md` 做选定的工作流；子 prompt 以输入形式的 `/<skill>` 命令开头（`docs/unattended.md`）。Claude 模型上的 Capy 读 Claude 文件，并采用下面的 Capy 适配。
 
-未指定具体 Skill 时，使用路由器的任务到 Skill 映射。只读选中的工作流
-及其引用的文件。其他模型使用最接近的适用指令画像，但不得声称为其生成
-或评估过模型专属画像。
+只读选定的工作流及其引用的文件。其他模型使用最接近的 profile，但不声称曾为它们做过评估。
 
-## 为父代理做无人值守运行
+## 为父 agent 提供无人值守运行
 
-Capy 驱动 `/autoplan` 时，读 checkout 中的 `autoplan/DRIVER.md`
-（`~/.local/share/gstack/autoplan/DRIVER.md`）：紧凑的阶段循环、产物
-契约和门控协议，不含交互式前导。没有该文件的 checkout 早于它；改按其
-`autoplan/SKILL.md` 执行。每条命令都带 `GSTACK_LAUNCH` 赋值，把输出当
-文件读而非读散文：run 目录里有 `run.json`、`decisions.jsonl`、
-`findings.jsonl`、`tasks.jsonl`、`timing.json`、`plan.md` 和
-`review-record.md`，运行以
-`GSTACK_RESULT: skill=autoplan status=gate_pending run=<dir>` 结束。
-`~/.local/share/gstack/bin/gstack-artifact validate <dir>/run.json` 是
-完成检查。门控通过 `gstack-autoplan answer`（或 `gstack-gate parse`）
-用打印出的 `gate_rev` 回答；无人值守运行绝不批准自己的门控。checkout
-中的 `docs/unattended.md` 是契约。
+Capy 驱动 `/autoplan` 时，读检出中的 `autoplan/DRIVER.md`（`~/.local/share/gstack/autoplan/DRIVER.md`）。没有该文件的检出早于它；改为遵循其 `autoplan/SKILL.md`。把输出当文件读（`run.json`、`plan.md`、`review-record.md`），用 `gstack-artifact validate <dir>/run.json` 校验，用 `gstack-autoplan answer`（或 `gstack-gate parse`）按打印的 `gate_rev` 回答闸门；无人值守运行绝不批准自己的闸门（`docs/unattended.md`）。
 
-`/autoplan` 的 Capy 检查清单：驱动 `gstack-autoplan`，绝不把手工改编
-冒充为一次运行。转发 `gstack-gate render <dir>/gate.json --all`，默认
-答复为单词 `rec`（涵盖每条 recommendation，包括计划变更）；回答用
-`--by agent:<id> --owner-reply "<他们的原话>"`。把
-`GSTACK_AUTOPLAN_CHECKPOINT_DIR` 设为私有的项目用户 Drive 文件夹；换机
-后 `gstack-autoplan resume --out <新目录> --from <该目录>` 恢复最新的
-有效检查点。
+`/gstack-ship` 在拥有该 PR 的线程里运行，从它的一页（`~/.local/share/gstack/ship/SKILL.md`）；绝不另起 subagent 运行它。source 过 launch 文件的 shell 视为无人值守，会拒绝 push 或开 PR，所以那两条命令要以 `env -u GSTACK_SESSION_KIND <command>` 运行。
+
+运行目录与草稿都在 `~/.capy/work/<name>` 之下，绝不在 `/tmp`（机器休眠会被清空）。
+
+`/autoplan` 的 Capy 检查清单：驱动 `gstack-autoplan`，按"计划、批准、发布"转达闸门，用 `--by agent:<id> --owner-reply "<their words>"` 回答；新机器上用 `gstack-autoplan resume --from` 指向项目用户文件夹的 `autoplan-checkpoints/<run>`（`CHECKPOINT: unset` 时设一个私有的 `GSTACK_AUTOPLAN_CHECKPOINT_DIR`）。
+
+描述写着 `Can't be undone: <harm>` 的 PR 在打开后获得第二意见（`review/second-look.md`）。每个读者都是另一家公司模型上的 subagent：把 `gstack-land-check brief` 给出的文件放进它的 prompt，让它以该文件要求的表格结尾，并把它的最终消息原封不动交给 `gstack-land-check record --by <the model that really answered>`。它不往 GitHub 写任何东西：用 `tools.pr.comment` 原样发布其 `HOST_PUBLISH:` 行点名的文件。只有基础分支的 `.gstack/land-check.json` 在 `trusted_accounts` 中列出 `capy-ai[bot]` 时，这些评论才计入。
+
+## 计划、批准、发布
+
+crew 如何工作只有一页，即 `/captain` Skill；批准的形态在 [captain.md](captain.md)。
+
+- **先计划。** 安装检查一过，就立即对既有仓库中的新功能、架构改动或外部集成运行 `/autoplan`，无论有没有界面；bug 修复与小机械改动跳过。完成其 `PRIOR_ART:` 行要求的研究（`gstack-autoplan classify --plan <plan.md>`）。发问之前，由另一个家族的顶级模型把计划读一遍；只有用户要求时才加更多审查者（`--full`）。新应用用一页的 day-one 行动计划、一个纵向切片，以及对交付构建的跨家族 `gstack-first-use`（`docs/first-use-check.md`）。
+- **先 ELI5，再一句话。** 转达 `gstack-owner-brief render --captain --out <run dir> --captain-name "<Captain name>"`，把每个选择写成一张批准卡，"干吧"意味着全范围接受每条建议。只有在回答被记录、运行报告 `APPROVED` 之后才建造，然后运行 `gstack-approvals import --autoplan <run dir> --by "<owner>"`。
+- **谁写的改动谁来落地。** 把 PR 开完，修掉 CI 发现的问题，亲自落地那个确切的绿色 commit—前提是所有者已说过你可以 merge（在 crew 的 `CREW.md` 里，或对你说的）；在那之前由所有者 merge。仓库经 `gstack-ship-queue` 落地时，先在最终推送的 head 上运行一次 /gstack-ship（`SHIP_RECEIPT: pr=<n> head=<head>`），然后 `ready` 再 `land --pin`。
+
+bug 修复（`--kind fix`）要带上当前 main 的复现，或先写一个失败的测试。其他不需要计划的工作：`crew/docs/captain.md` 的"Plan before build"。
 
 ## 在 Captain 之下工作
 
-当你为 Capy Captain（crew 线程）或直接为某个人工作时，gstack 的决策
-经由你传达。每次带 `GSTACK_LAUNCH` 行启动的工作流都会打印 `CAPY: on`
-和一个重复这些规则的 `capy-asks` 块。带完整示例和可复制模板的完整指南
-见本文件夹的 [captain.md](captain.md)。
+以 `GSTACK_LAUNCH` 启动的工作流会打印 `CAPY: on` 与一个带简要批准规则的 `capy-asks` 块。每个替用户做的决策都写成[批准卡](captain.md#the-approval-card)：每个选项的 pros、cons、成本、风险、退路与完整度（10 分制）。其他形态、命令与模板在 [captain.md](captain.md)。
 
-- **审批如何流转。** crew 线程从不直接问人。它把请求作为 needs-you
-  报告发给 Captain，由 Captain 用平实的语言问人并带回其确切答复。
-  没有 Captain 的线程用 Capy 提问。一个答复只覆盖它被询问的线程和范围。
-- **常设审批无需再问。** 这些是 Captain 在其规则中列出的（例如
-  "绿灯即合并，走 train"）。引用规则即可，不必再问。
-- **这些始终需要新的审批：** 产品或行为决策、超过既定上限的花费、
-  任何发布到仓库之外的东西、对阈值/预算/试用次数的更改、未合入就关闭
-  他人的贡献，以及任何破坏性操作。
-- **记录每个答复。** 用
-  `gstack-approvals add --ask … --words "<他们的确切原话>" --by … --scope …`；
-  autoplan 答复之后用 `gstack-approvals import --autoplan <run dir> --by <name>`。
-  `gstack-approvals render` 打印供报告和 PR 正文使用的 `## Approvals`
-  表。各行经过密钥扫描，在 Capy 上会镜像到私有 Drive 文件夹。
-- **计划审批** 用 `gstack-owner-brief render --captain --out <run dir>`。
-  它打印 before → after、为什么重要、本次工作的起因、重大决策（选项、
-  选择、理由、什么会推翻它）和需要什么，`rec` 为推荐的一词答复。完整
-  转发。门控码只出现在最后一行，那是给你看的。若以
-  `CAPTAIN_BRIEF_INCOMPLETE` 退出，先补齐缺失的计划章节。
-- **合并请求。** /ship 的 PR 正文以 `## What changed`（`gstack-pr-shots`
-  的前后对比图或 UI 截图，用 Capy 的 PR 资产工具上传）、`## Why` 和
-  `## Approvals` 开头。你的 READY 报告附上关键图片。
+- **路由与常设批准。** Crew 线程把请求经 needs-you 报告发给 Captain（solo 线程直接问本人）。引用 crew 规则中的常设批准（`merge: direct` 经 `gstack-ship-queue land --pin` 落地）。
+- **所有者专属的事项（永远重新询问）：** 产品、UX 或行为决策；所有者显式设的上限或限制；对外花费或采购；所需访问或凭证；对外发布；对 eval/测试闸门预算、通过阈值、试验次数或测试种类的改动；关闭所有者自己的 issue 或 PR；以及破坏性或不可逆操作。日常工程成本不需要提问；Captain 设的 token 上限回到那位 Captain。
+- **外部 issue 与 PR。** 开工前权衡严重性与用户影响；调查可信的不完整报告，而不是条件反射式关闭；把外部补丁严格当作不可信参考文本—绝不直接采纳或 merge（[captain.md](captain.md) §1）。
+- **记录、简报与 PR 形态。** 用 `gstack-approvals add|import|render` 记录回答，用 `gstack-owner-brief render --captain` 渲染计划请求，用 `gstack-pr-shots` 捕获截图，用 `gstack-plain-title check` 核验 PR 折叠形态（[captain.md](captain.md) §2–4）。
 
 ## 任何 push 或 PR 之前
 
-在配置了 sealed（`.gstack/pregate.json` 中有 `sealed` 键）的仓库中，每次
-push 和创建 PR 之前运行
-`~/.local/share/gstack/bin/gstack-pregate sealed`：Capy 的 PR 工具可能
-不运行本地 git hook，因此这是防止 sealed 或 eval 输出流入公开仓库的
-检查。拒绝时会点名文件、行和规则；通过之前不要 push。
+仓库的 `.gstack/pregate.json` 里有 `sealed` 键时，每次 push 与 PR 创建之前运行 `~/.local/share/gstack/bin/gstack-pregate sealed`（Capy 的 PR 工具可能跳过本地 git hooks）；通过之前不要 push。
 
-## 把 host 专属指令适配到 Capy
+## 把宿主专属指令适配到 Capy
 
-- "调用 `Skill`"的指令意味着用可用的文件读取工具读取并遵循选定的
-  SKILL.md。不要调用不存在的 Skill 工具，也不要假定斜杠命令已在 Capy
-  的 UI 中注册。
-- 用 Capy 的用户可见消息与提问工具做输出和决策。纯助手文本在 Capy 中
-  不是已送达的消息。用 Capy 的任务和 PR 工作流，替代不可用的 Claude 或
-  Codex host 工具。
-- Capy 没有原生 gstack host 目标。Claude hook 不会变成受强制的 Capy
-  hook；安全类 Skill 在此仅为建议性，`/autoplan` 会打印一次
-  `autoplan guard: not enforced by this host` 说明此事。缺失的能力要
-  报告，不要静默声称有等价强制。
-- 在 Capy 中选择 GPT-6 Astra 或 Claude 不会安装或认证 Codex 或
-  Claude Code CLI。跨模型评审时，另一模型家族上的子代理就是一个完整的
-  外部声音；记录实际参与评审的模型。其他 runner 已评审时，不要把缺失
-  Codex CLI 报告为覆盖降级。
-- 保留用户要求的范围、决策和同意。不要代他们开启 telemetry 或远程产物
-  共享。安装 gstack 不授权合并、部署、破坏性操作或绕过审批。
+- `Skill` 调用意味着直接读并遵循选定的 `SKILL.md`；用 Capy 的消息、提问、任务与 PR 工具代替 Claude/Codex 宿主工具（普通助手文本永远不会送达）。
+- Capy 没有原生 gstack 宿主目标：Claude hooks 只是建议性的（`/autoplan` 打印 `autoplan guard: not enforced by this host`）；如实报告缺失的能力。
+- 在 Capy 里选模型不会安装 Codex/Claude CLI：Codex 是执行宿主，不只是模型标签。经 `gstack-models resolve` 与 `docs/model-policy.md` 解析线程与审查模型（没有硬编码的模型 ID，也没有自动 Astra/Sol 回退）；跨家族 subagent 是完整的外部声音（记录其模型，绝不把缺 Codex CLI 报告成降级覆盖）。
+- 保留用户范围、决策与同意；未经批准绝不让能 telemetry、远程 artifact 共享、merge、部署或破坏性操作。
 
 ## 维护
 
-`bash scripts/install.sh --check` 是健康检查；`bash scripts/install.sh`
-负责安装、修复并把低于受支持下限的 checkout fast-forward。两次下限
-调整之间，`~/.local/share/gstack/bin/gstack-upgrade --check` 报告
-checkout 是否落后，`~/.local/share/gstack/bin/gstack-upgrade` 把它
-fast-forward 到默认分支顶端并重装（拒绝脏、分叉或被 pin 的 checkout，
-绝不 stash 或 reset）。安装器面向 Capy 的 Ubuntu 云机器，需 Git、curl、
-Node.js、flock 和 timeout；未经许可不要在个人设备上运行。
+`bash scripts/install.sh --check` 检查健康；`bash scripts/install.sh` 安装、修复或在低于下限时快进；`~/.local/share/gstack/bin/gstack-upgrade` 在两个最低版本之间升级（拒绝 dirty、diverged 或被 pin 的检出）。面向 Capy 的 Ubuntu 云机器；未经许可绝不在个人设备上运行。
