@@ -1,1 +1,17 @@
-{}
+{
+  "skills/developer/gstack/devex-review/SKILL.md": {
+    "first_seen": "2026-12-27",
+    "upstream_sha": "0d79f201f7b075ffd2eecf238af2b9c189741ce8",
+    "local": "skills/developer/gstack/devex-review/SKILL.md"
+  },
+  "skills/developer/gstack/plan-devex-review/SKILL.md": {
+    "first_seen": "2026-12-27",
+    "upstream_sha": "6cc0e1532a1d79e22e923d2c783b1f6699421327",
+    "local": "skills/developer/gstack/plan-devex-review/SKILL.md"
+  },
+  "skills/creator/video/rea-video/SKILL.md": {
+    "first_seen": "2026-12-27",
+    "upstream_sha": "53b26f0b6960f1aec2642f8f69c70d20d4cc98a5",
+    "local": "skills/creator/video/rea-video/SKILL.md"
+  }
+}
