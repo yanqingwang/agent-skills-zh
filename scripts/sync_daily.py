@@ -238,8 +238,9 @@ def main() -> int:
             if not log_file.exists():
                 f.write(f"# 上游同步日志 {today}\n\n")
             f.write("\n".join(log_lines[1:]) + "\n")
-        # 工单持久化：条目记录首次发现日期；只有译文声明块的同步快照日期 ≥ 首次发现日期才判定已重译
-        pstate = json.loads(PENDING_STATE.read_text(encoding="utf-8")) if PENDING_STATE.exists() else {}
+        # 工单持久化：条目记录首次发现日期；只有译文声明块的同步快照日期 ≥ 首次发现日期才判定已重译。
+        # 注意：不得从磁盘重读 pstate——内存中的 pstate 在本轮已并入新建工单（setdefault），
+        # 重读会把本轮检测到的工单全部丢弃（2026-11-01 至 12-27 的 CI 均因此丢过工单）。
         live: dict[str, dict] = {}
         for entry in pstate.values():
             loc = entry.get("local", "")
