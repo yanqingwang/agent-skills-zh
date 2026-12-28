@@ -13,5 +13,230 @@
     "first_seen": "2026-12-27",
     "upstream_sha": "53b26f0b6960f1aec2642f8f69c70d20d4cc98a5",
     "local": "skills/creator/video/rea-video/SKILL.md"
+  },
+  "skills/researcher/analysis/reverse-engineer-anything/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "0ffada6a37ad8fc63b9a069172d2e57604e5abc1",
+    "local": "skills/researcher/analysis/reverse-engineer-anything/SKILL.md"
+  },
+  "skills/researcher/analysis/reverse-engineer-anything/references/native-and-artifacts.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "23a6b5c902e24c72ab21ff745fcbfef1b09e7157",
+    "local": "skills/researcher/analysis/reverse-engineer-anything/references/native-and-artifacts.md"
+  },
+  "skills/designer/design/archify/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "cb26647d88d5604a9e4ffc1fe8242a2f4ffa0cd7",
+    "local": "skills/designer/design/archify/SKILL.md"
+  },
+  "skills/designer/design/archify/references/authoring-contract.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "78e105061512449939d8fc811a005f7b84154375",
+    "local": "skills/designer/design/archify/references/authoring-contract.md"
+  },
+  "skills/designer/design/archify/references/delivery-contract.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "82d4d63d0346bbde66526debbb97ce493fafc378",
+    "local": "skills/designer/design/archify/references/delivery-contract.md"
+  },
+  "skills/designer/design/archify/references/explainer-authoring.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "7ec331bf2fa22f45f7a3d95b8774ddde32b04aa2",
+    "local": "skills/designer/design/archify/references/explainer-authoring.md"
+  },
+  "skills/designer/design/archify/references/architecture-layout-repair.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "d0eb21a844590184cdc9530e3867d991ba13a301",
+    "local": "skills/designer/design/archify/references/architecture-layout-repair.md"
+  },
+  "skills/designer/design/archify/references/authoring-defaults.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "9eb1eb27498165583050232190d14d31e8840cc0",
+    "local": "skills/designer/design/archify/references/authoring-defaults.md"
+  },
+  "skills/designer/design/archify/references/brand-marks.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "28b8b62a783751e9f166d8fde4a60f265ea03999",
+    "local": "skills/designer/design/archify/references/brand-marks.md"
+  },
+  "skills/designer/design/archify/references/repository-authoring.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "d442354a60d1b61f330a694652c2fe2ec49d3ff1",
+    "local": "skills/designer/design/archify/references/repository-authoring.md"
+  },
+  "skills/designer/design/archify/references/viewer-runtime.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "c4cd8aae9d5943f3fa90334aecc1785d313e6275",
+    "local": "skills/designer/design/archify/references/viewer-runtime.md"
+  },
+  "skills/researcher/analysis/understand/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "32baacb5010ad1ed9c92cd4fa64285ba550ed92b",
+    "local": "skills/researcher/analysis/understand/SKILL.md"
+  },
+  "skills/developer/engineering/planning-with-files/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "7fbaff6b33f6289ecb7de82a5389ef933c1efd02",
+    "local": "skills/developer/engineering/planning-with-files/SKILL.md"
+  },
+  "skills/developer/engineering/planning-with-files/reference.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "d8578cbd1c999f6ba1d2bade2bf20557701a20b1",
+    "local": "skills/developer/engineering/planning-with-files/reference.md"
+  },
+  "skills/developer/gstack/ship/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "079a64f985ebb1fb7c94c4ea8d737eecaffc1d91",
+    "local": "skills/developer/gstack/ship/SKILL.md"
+  },
+  "skills/developer/gstack/retro/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "ffc608f239d5436487984aec5d970eef889f549b",
+    "local": "skills/developer/gstack/retro/SKILL.md"
+  },
+  "skills/developer/gstack/spec/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "07d591a4515d099fa2deff1005efaefb69976ea7",
+    "local": "skills/developer/gstack/spec/SKILL.md"
+  },
+  "skills/developer/gstack/benchmark/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "12f6100b1709b13e7383977bfb337d488d08ab3a",
+    "local": "skills/developer/gstack/benchmark/SKILL.md"
+  },
+  "skills/developer/gstack/browse/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "cded482603040801d4009405173556f379495b15",
+    "local": "skills/developer/gstack/browse/SKILL.md"
+  },
+  "skills/developer/gstack/browse/sections/command-list.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "ec8dc82f7ad770e83d376a1e03d98b049797ff24",
+    "local": "skills/developer/gstack/browse/sections/command-list.md"
+  },
+  "skills/developer/gstack/canary/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "72a6b213f6f340bcb9dd8171a11298b26fe88960",
+    "local": "skills/developer/gstack/canary/SKILL.md"
+  },
+  "skills/developer/gstack/design-consultation/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "ac098c3ac28a91980fc4046f63228fe0a9815a6c",
+    "local": "skills/developer/gstack/design-consultation/SKILL.md"
+  },
+  "skills/developer/gstack/design-shotgun/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "db8bebd05682798fc9aae6999e6951b49bfafc46",
+    "local": "skills/developer/gstack/design-shotgun/SKILL.md"
+  },
+  "skills/developer/gstack/gstack-upgrade/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "30797528f46ffcc1c743f449ec80d760f032c610",
+    "local": "skills/developer/gstack/gstack-upgrade/SKILL.md"
+  },
+  "skills/developer/gstack/make-pdf/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "c94ba971b377ed10de7fb4130f1cc710b6ac2f98",
+    "local": "skills/developer/gstack/make-pdf/SKILL.md"
+  },
+  "skills/developer/gstack/open-gstack-browser/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "66e04b432e7a0b50896c161c7563590c140b2150",
+    "local": "skills/developer/gstack/open-gstack-browser/SKILL.md"
+  },
+  "skills/developer/gstack/pair-agent/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "83dba7bb94c3b67a04a38c08dc0dd7dcabe33aa3",
+    "local": "skills/developer/gstack/pair-agent/SKILL.md"
+  },
+  "skills/developer/gstack/plan-ceo-review/sections/review-sections.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "f31b79ed00fe192686a8399433a64e27747c302b",
+    "local": "skills/developer/gstack/plan-ceo-review/sections/review-sections.md"
+  },
+  "skills/developer/gstack/plan-design-review/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "a809587fb0f534f31f923c869a953a19ef3bf5dc",
+    "local": "skills/developer/gstack/plan-design-review/SKILL.md"
+  },
+  "skills/developer/gstack/plan-eng-review/sections/review-sections.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "c0cde59f0c380e8a27839640594efed100d788c3",
+    "local": "skills/developer/gstack/plan-eng-review/sections/review-sections.md"
+  },
+  "skills/developer/gstack/scrape/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "cabb1aad19f22be9304a71e20f7276c03348f4a6",
+    "local": "skills/developer/gstack/scrape/SKILL.md"
+  },
+  "skills/developer/gstack/setup-deploy/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "c0bd0a27387ac7a95b82523eb60084aa53b0bc07",
+    "local": "skills/developer/gstack/setup-deploy/SKILL.md"
+  },
+  "skills/developer/gstack/skillify/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "c0bbd6b4ea1a077b2b6bd1b811a940ee774b1d6a",
+    "local": "skills/developer/gstack/skillify/SKILL.md"
+  },
+  "skills/developer/gstack/BROWSER.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "948898a7ca0f3642895bf90224c514e9cd9d3cc9",
+    "local": "skills/developer/gstack/BROWSER.md"
+  },
+  "skills/developer/gstack/agents-digest/gstack-AGENTS.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "bdeb9e02f40d5cfbf179aea7cfcece94c53b0946",
+    "local": "skills/developer/gstack/agents-digest/gstack-AGENTS.md"
+  },
+  "skills/developer/gstack/benchmark-models/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "05ec36dfc22d3c5126819436fad011cc60249487",
+    "local": "skills/developer/gstack/benchmark-models/SKILL.md"
+  },
+  "skills/gamedev/game-feel/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "50506ab2e2abba3393c9125e0dd412dbc52a1cc5",
+    "local": "skills/gamedev/game-feel/SKILL.md"
+  },
+  "skills/gamedev/unity-navmesh/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "a46e8b4e611fb6e8d9f6a65045f783fd3b1d94f0",
+    "local": "skills/gamedev/unity-navmesh/SKILL.md"
+  },
+  "skills/gamedev/input-systems/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "8012ba64950846fee30544667bd9570641934890",
+    "local": "skills/gamedev/input-systems/SKILL.md"
+  },
+  "skills/gamedev/level-design/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "c57457a9b7d22190ddef097a28229d95ae62c6d2",
+    "local": "skills/gamedev/level-design/SKILL.md"
+  },
+  "skills/gamedev/save-systems/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "bd6150cb125984aa6832abc53131a765fa5e2d01",
+    "local": "skills/gamedev/save-systems/SKILL.md"
+  },
+  "skills/gamedev/threejs-scene-setup/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "e06598cfb293d27224f52c1ecd7e96e288a535df",
+    "local": "skills/gamedev/threejs-scene-setup/SKILL.md"
+  },
+  "skills/gamedev/camera-systems/SKILL.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "bc96fe97fed9ad8d896b02c84f99aaf5ca465ddd",
+    "local": "skills/gamedev/camera-systems/SKILL.md"
+  },
+  "skills/gamedev/game-feel/references/feedback-recipes.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "9fe3235235f5460638fa38609d64675c2698157c",
+    "local": "skills/gamedev/game-feel/references/feedback-recipes.md"
+  },
+  "skills/gamedev/camera-systems/references/follow-and-framing.md": {
+    "first_seen": "2026-12-28",
+    "upstream_sha": "81daa6677b3840d34ad599e9264fcdcf1136a06d",
+    "local": "skills/gamedev/camera-systems/references/follow-and-framing.md"
   }
 }
