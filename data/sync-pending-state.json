@@ -238,5 +238,185 @@
     "first_seen": "2026-12-28",
     "upstream_sha": "81daa6677b3840d34ad599e9264fcdcf1136a06d",
     "local": "skills/gamedev/camera-systems/references/follow-and-framing.md"
+  },
+  "skills/designer/design/diagram-design/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "46103cd79ae055352f5518b033101823c17ba07e",
+    "local": "skills/designer/design/diagram-design/SKILL.md"
+  },
+  "skills/designer/design/diagram-design/references/export.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "73f2b9d02ff32884b5001c8d810ec066bf8dd737",
+    "local": "skills/designer/design/diagram-design/references/export.md"
+  },
+  "skills/designer/design/diagram-design/references/style-guide.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "28319c6adb3e63828d4a277275a0ee50be4bec43",
+    "local": "skills/designer/design/diagram-design/references/style-guide.md"
+  },
+  "skills/designer/design/diagram-design/references/type-scatter.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "6a75fc61e40a5a549728a2f4e5f5e708d1907143",
+    "local": "skills/designer/design/diagram-design/references/type-scatter.md"
+  },
+  "skills/designer/design/diagram-design/references/onboarding.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "67ba8327db650d8f568a04f91b97c778d9e17733",
+    "local": "skills/designer/design/diagram-design/references/onboarding.md"
+  },
+  "skills/designer/design/diagram-design/references/semantic-patterns.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "990e96622a5a3f2bbba43e3d5fd872c89e4d698e",
+    "local": "skills/designer/design/diagram-design/references/semantic-patterns.md"
+  },
+  "skills/designer/design/diagram-design/references/type-architecture.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "b0ee95e895b988129feadfbee27bb6cfbb161f8f",
+    "local": "skills/designer/design/diagram-design/references/type-architecture.md"
+  },
+  "skills/designer/design/diagram-design/references/type-loop.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "5e818d616f12333039f89f9f29f8b0b2536d0a4a",
+    "local": "skills/designer/design/diagram-design/references/type-loop.md"
+  },
+  "skills/designer/design/diagram-design/references/type-quadrant.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "d6881b897646c64d1b57da2e58264a4e49b01734",
+    "local": "skills/designer/design/diagram-design/references/type-quadrant.md"
+  },
+  "skills/growth/product/churn-prevention/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "130867b4b9695f2967c687d02ba83586f36cb812",
+    "local": "skills/growth/product/churn-prevention/SKILL.md"
+  },
+  "skills/writer/writing/cold-email/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "d1e628b88125c542f8430b49ae77f75b413e65f2",
+    "local": "skills/writer/writing/cold-email/SKILL.md"
+  },
+  "skills/growth/product/schema/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "49849a964481fca84bd2aa6101f2f6bcf896f342",
+    "local": "skills/growth/product/schema/SKILL.md"
+  },
+  "skills/writer/writing/cold-email/references/reply-handling.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "302841eac74eae5c81e17d20f02acf3a43e6bbaf",
+    "local": "skills/writer/writing/cold-email/references/reply-handling.md"
+  },
+  "skills/growth/product/schema/references/schema-examples.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "0638bd1f8dcaa4d6aad3f91b95fc1bc74ad68cab",
+    "local": "skills/growth/product/schema/references/schema-examples.md"
+  },
+  "skills/developer/gstack/land-and-deploy/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "a4f5ed53800022e9589bd8ae0af694a042f3a366",
+    "local": "skills/developer/gstack/land-and-deploy/SKILL.md"
+  },
+  "skills/developer/gstack/plan-eng-review/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "afbe8f5fece579a3997178e2b3f1c98c837ba55b",
+    "local": "skills/developer/gstack/plan-eng-review/SKILL.md"
+  },
+  "skills/developer/gstack/careful/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "c66237dab1d64bd044b027e54434fd5d2072d4f9",
+    "local": "skills/developer/gstack/careful/SKILL.md"
+  },
+  "skills/developer/gstack/codex/sections/consult-mode.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "1cf37ac9367836d0f850d2197597104d8e09f9c3",
+    "local": "skills/developer/gstack/codex/sections/consult-mode.md"
+  },
+  "skills/developer/gstack/document-generate/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "23f8774fa6f20b3d7cd4f01496fcf6873cb65470",
+    "local": "skills/developer/gstack/document-generate/SKILL.md"
+  },
+  "skills/developer/gstack/document-release/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "2b1c51a4f081bface7117433fe652d05c37f5068",
+    "local": "skills/developer/gstack/document-release/SKILL.md"
+  },
+  "skills/developer/gstack/landing-report/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "9d6db2d85654673561056d86576499e3b57c807c",
+    "local": "skills/developer/gstack/landing-report/SKILL.md"
+  },
+  "skills/developer/gstack/office-hours/sections/design-and-handoff.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "91e17d6a6385830b3fa01ef4bd28fe1d0b130cd1",
+    "local": "skills/developer/gstack/office-hours/sections/design-and-handoff.md"
+  },
+  "skills/developer/gstack/office-hours/sections/phase-2a-startup-diagnostic.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "78b02ee3ed52a25446f0046b7233ccbc7003a637",
+    "local": "skills/developer/gstack/office-hours/sections/phase-2a-startup-diagnostic.md"
+  },
+  "skills/developer/gstack/plan-tune/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "bbff89bbf4b0df08db2e7f085213355a5ebd4027",
+    "local": "skills/developer/gstack/plan-tune/SKILL.md"
+  },
+  "skills/developer/gstack/setup-gbrain/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "bfad7a7f4caa83f8ed8c515e8c32a8913c509108",
+    "local": "skills/developer/gstack/setup-gbrain/SKILL.md"
+  },
+  "skills/developer/gstack/test-audit/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "72cd5a248bb9e0eb52beab48a854e6d8f2e6444a",
+    "local": "skills/developer/gstack/test-audit/SKILL.md"
+  },
+  "skills/developer/gstack/ARCHITECTURE.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "a652b21b74ab5c475839dafb0ec1486ee97b4b72",
+    "local": "skills/developer/gstack/ARCHITECTURE.md"
+  },
+  "skills/developer/gstack/TODOS.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "f426c84cfcd74c1677e49fbf5d0bc8981218eed7",
+    "local": "skills/developer/gstack/TODOS.md"
+  },
+  "skills/developer/gstack/USING_GBRAIN_WITH_GSTACK.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "9b312efb408a9d0378d4e0b1317ce28311e7900e",
+    "local": "skills/developer/gstack/USING_GBRAIN_WITH_GSTACK.md"
+  },
+  "skills/developer/gstack/autoplan/DRIVER.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "3701639d668d5f64d2599d694b2a3da2d0540668",
+    "local": "skills/developer/gstack/autoplan/DRIVER.md"
+  },
+  "skills/developer/gstack/setup-gbrain/memory.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "6ffa7fec0efdf8d6a133d3f80e28dde601cf8350",
+    "local": "skills/developer/gstack/setup-gbrain/memory.md"
+  },
+  "skills/designer/design/impeccable/SKILL.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "a3de4b8138091a9ce1ddc1a2e92ff99ebd760024",
+    "local": "skills/designer/design/impeccable/SKILL.md"
+  },
+  "skills/designer/design/impeccable/reference/audit.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "32fe7a7cb229a91630db640eae0967aabed01676",
+    "local": "skills/designer/design/impeccable/reference/audit.md"
+  },
+  "skills/designer/design/impeccable/reference/audit.native.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "16755cec88a7093fba6f9494f82a1e648946e57e",
+    "local": "skills/designer/design/impeccable/reference/audit.native.md"
+  },
+  "skills/designer/design/impeccable/reference/critique.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "61ae6749a6e9ca76b4c210468187dc5f8d2c607f",
+    "local": "skills/designer/design/impeccable/reference/critique.md"
+  },
+  "skills/designer/design/impeccable/reference/polish.md": {
+    "first_seen": "2026-12-29",
+    "upstream_sha": "b48ec59f85ed90520eb792c7b19324dd5d5b2f3c",
+    "local": "skills/designer/design/impeccable/reference/polish.md"
   }
 }
