@@ -1,4 +1,4 @@
-# 待重译清单（2026-12-29 更新；条目在译文声明块同步日期更新前持续存续）
+# 待重译清单（2026-12-30 更新；条目在译文声明块同步日期更新前持续存续）
 
 - `skills/developer/gstack/devex-review/SKILL.md`（首次发现 2026-12-27）
 - `skills/developer/gstack/plan-devex-review/SKILL.md`（首次发现 2026-12-27）
@@ -84,3 +84,10 @@
 - `skills/designer/design/impeccable/reference/audit.native.md`（首次发现 2026-12-29）
 - `skills/designer/design/impeccable/reference/critique.md`（首次发现 2026-12-29）
 - `skills/designer/design/impeccable/reference/polish.md`（首次发现 2026-12-29）
+- `skills/researcher/info/last30days/references/research-runbook.md`（首次发现 2026-12-30）
+- `skills/developer/gstack/health/SKILL.md`（首次发现 2026-12-30）
+- `skills/developer/gstack/SKILL.md`（首次发现 2026-12-30）
+- `skills/developer/gstack/deslop-shared-libs/SKILL.md`（首次发现 2026-12-30）
+- `skills/developer/gstack/guard/SKILL.md`（首次发现 2026-12-30）
+- `skills/developer/gstack/sync-gbrain/SKILL.md`（首次发现 2026-12-30）
+- `skills/creator/video/video-shotcraft/assets/readme/sponsors/ATTRIBUTION.md`（首次发现 2026-12-30）

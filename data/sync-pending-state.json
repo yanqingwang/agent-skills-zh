@@ -418,5 +418,40 @@
     "first_seen": "2026-12-29",
     "upstream_sha": "b48ec59f85ed90520eb792c7b19324dd5d5b2f3c",
     "local": "skills/designer/design/impeccable/reference/polish.md"
+  },
+  "skills/researcher/info/last30days/references/research-runbook.md": {
+    "first_seen": "2026-12-30",
+    "upstream_sha": "50b0fb34e3f588acbf6403cea62f38be94e7f544",
+    "local": "skills/researcher/info/last30days/references/research-runbook.md"
+  },
+  "skills/developer/gstack/health/SKILL.md": {
+    "first_seen": "2026-12-30",
+    "upstream_sha": "eb1181bf8d9feb10167fd09a82c8999c82e641cb",
+    "local": "skills/developer/gstack/health/SKILL.md"
+  },
+  "skills/developer/gstack/SKILL.md": {
+    "first_seen": "2026-12-30",
+    "upstream_sha": "b73e7912bc2aa308e9b9b17f2cf88bd2f49302cd",
+    "local": "skills/developer/gstack/SKILL.md"
+  },
+  "skills/developer/gstack/deslop-shared-libs/SKILL.md": {
+    "first_seen": "2026-12-30",
+    "upstream_sha": "45dc0b7a8bb71e949ab79768f8b0236930826fe1",
+    "local": "skills/developer/gstack/deslop-shared-libs/SKILL.md"
+  },
+  "skills/developer/gstack/guard/SKILL.md": {
+    "first_seen": "2026-12-30",
+    "upstream_sha": "1beee2a2aa112f3ac5af98e1b72c137146a4a24d",
+    "local": "skills/developer/gstack/guard/SKILL.md"
+  },
+  "skills/developer/gstack/sync-gbrain/SKILL.md": {
+    "first_seen": "2026-12-30",
+    "upstream_sha": "711d6af5c05edcf61b959611820bc35785408fda",
+    "local": "skills/developer/gstack/sync-gbrain/SKILL.md"
+  },
+  "skills/creator/video/video-shotcraft/assets/readme/sponsors/ATTRIBUTION.md": {
+    "first_seen": "2026-12-30",
+    "upstream_sha": "870a3ba73094c3ec7151df27c2ac5257fb7b06da",
+    "local": "skills/creator/video/video-shotcraft/assets/readme/sponsors/ATTRIBUTION.md"
   }
 }
