@@ -1,4 +1,4 @@
-# 待重译清单（2026-12-30 更新；条目在译文声明块同步日期更新前持续存续）
+# 待重译清单（2026-12-31 更新；条目在译文声明块同步日期更新前持续存续）
 
 - `skills/developer/gstack/devex-review/SKILL.md`（首次发现 2026-12-27）
 - `skills/developer/gstack/plan-devex-review/SKILL.md`（首次发现 2026-12-27）
@@ -91,3 +91,24 @@
 - `skills/developer/gstack/guard/SKILL.md`（首次发现 2026-12-30）
 - `skills/developer/gstack/sync-gbrain/SKILL.md`（首次发现 2026-12-30）
 - `skills/creator/video/video-shotcraft/assets/readme/sponsors/ATTRIBUTION.md`（首次发现 2026-12-30）
+- `skills/researcher/info/last30days/SKILL.md`（首次发现 2026-12-31）
+- `skills/researcher/info/last30days/references/setup-wizard.md`（首次发现 2026-12-31）
+- `skills/researcher/info/last30days/references/discovery.md`（首次发现 2026-12-31）
+- `skills/designer/design/diagram-design/references/doctor.md`（首次发现 2026-12-31）
+- `skills/writer/writing/humanizer/SKILL.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/plan-ceo-review/SKILL.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/review/SKILL.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/autoplan/SKILL.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/codex/SKILL.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/design-html/SKILL.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/plan-design-review/sections/review-sections.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/review/TODOS-format.md`（首次发现 2026-12-31）
+- `skills/toolbox/automation/notebooklm/SKILL.md`（首次发现 2026-12-31）
+- `skills/growth/product/competitive-teardown/SKILL.md`（首次发现 2026-12-31）
+- `skills/growth/product/competitive-teardown/references/analysis-templates.md`（首次发现 2026-12-31）
+- `skills/growth/product/competitive-teardown/references/competitive-analysis-frameworks.md`（首次发现 2026-12-31）
+- `skills/growth/product/competitive-teardown/references/data-collection-guide.md`（首次发现 2026-12-31）
+- `skills/growth/product/competitive-teardown/references/scoring-rubric.md`（首次发现 2026-12-31）
+- `skills/developer/engineering/spec-to-repo/references/spec-parsing-guide.md`（首次发现 2026-12-31）
+- `skills/developer/engineering/spec-to-repo/references/stack-templates.md`（首次发现 2026-12-31）
+- `skills/growth/product/data-quality-checker/SKILL.md`（首次发现 2026-12-31）

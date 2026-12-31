@@ -453,5 +453,110 @@
     "first_seen": "2026-12-30",
     "upstream_sha": "870a3ba73094c3ec7151df27c2ac5257fb7b06da",
     "local": "skills/creator/video/video-shotcraft/assets/readme/sponsors/ATTRIBUTION.md"
+  },
+  "skills/researcher/info/last30days/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "91012c95a7a33cb04382c0e9f722bff607557a5d",
+    "local": "skills/researcher/info/last30days/SKILL.md"
+  },
+  "skills/researcher/info/last30days/references/setup-wizard.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "282dff4d087aedd9511fb7e5c465c9751adf6e2d",
+    "local": "skills/researcher/info/last30days/references/setup-wizard.md"
+  },
+  "skills/researcher/info/last30days/references/discovery.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "fd029d2351a7c5d4e9420c7293e96c88f1c9070b",
+    "local": "skills/researcher/info/last30days/references/discovery.md"
+  },
+  "skills/designer/design/diagram-design/references/doctor.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "fc58cc5d2183fff4c7321cf0b7bdce83296d2a61",
+    "local": "skills/designer/design/diagram-design/references/doctor.md"
+  },
+  "skills/writer/writing/humanizer/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "d96f09988c566db5e7eb7fbdcaaae5692c9535e8",
+    "local": "skills/writer/writing/humanizer/SKILL.md"
+  },
+  "skills/developer/gstack/plan-ceo-review/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "8751456269ff5b95b4f6086fb68e2bf8f05c7de7",
+    "local": "skills/developer/gstack/plan-ceo-review/SKILL.md"
+  },
+  "skills/developer/gstack/review/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "b5c17c01440a3f5b8fd54ae8716bb016f268a631",
+    "local": "skills/developer/gstack/review/SKILL.md"
+  },
+  "skills/developer/gstack/autoplan/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "dcb2e167eca5bca5bf4eaef3b807ddf1bded07ac",
+    "local": "skills/developer/gstack/autoplan/SKILL.md"
+  },
+  "skills/developer/gstack/codex/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "91d7db4bd51136aab6cb8e5635b7c362cc0e802e",
+    "local": "skills/developer/gstack/codex/SKILL.md"
+  },
+  "skills/developer/gstack/design-html/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "360bd802c8c1927515facf06d2fe6dd802ef6ad8",
+    "local": "skills/developer/gstack/design-html/SKILL.md"
+  },
+  "skills/developer/gstack/plan-design-review/sections/review-sections.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "92aebe3fdc43e378972e3a605c7e852cf38d55c9",
+    "local": "skills/developer/gstack/plan-design-review/sections/review-sections.md"
+  },
+  "skills/developer/gstack/review/TODOS-format.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "a7e55cc801b0027e686114fbb46df21168cfe765",
+    "local": "skills/developer/gstack/review/TODOS-format.md"
+  },
+  "skills/toolbox/automation/notebooklm/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "80d573946a2b1dd4ffdf6962a9c8f2f0f7365123",
+    "local": "skills/toolbox/automation/notebooklm/SKILL.md"
+  },
+  "skills/growth/product/competitive-teardown/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "5cd697ee8b482d93c22b735e48b47588f58430ed",
+    "local": "skills/growth/product/competitive-teardown/SKILL.md"
+  },
+  "skills/growth/product/competitive-teardown/references/analysis-templates.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "61af3ff60611258ac1c52ba0e9af29bdd4b29df3",
+    "local": "skills/growth/product/competitive-teardown/references/analysis-templates.md"
+  },
+  "skills/growth/product/competitive-teardown/references/competitive-analysis-frameworks.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "d66d822f124240c86a1cfb9672be01831d9887df",
+    "local": "skills/growth/product/competitive-teardown/references/competitive-analysis-frameworks.md"
+  },
+  "skills/growth/product/competitive-teardown/references/data-collection-guide.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "07e02b94c5be37a49ae926a21bd410dce7fc95ac",
+    "local": "skills/growth/product/competitive-teardown/references/data-collection-guide.md"
+  },
+  "skills/growth/product/competitive-teardown/references/scoring-rubric.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "5de8c4cd4a156b9219b16e4cde2dbc8ecd97ab08",
+    "local": "skills/growth/product/competitive-teardown/references/scoring-rubric.md"
+  },
+  "skills/developer/engineering/spec-to-repo/references/spec-parsing-guide.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "1ca4dfffa553f8812e1d121570f44f8650721b00",
+    "local": "skills/developer/engineering/spec-to-repo/references/spec-parsing-guide.md"
+  },
+  "skills/developer/engineering/spec-to-repo/references/stack-templates.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "9a4e579848c6272fbcefbf5903bd7c3ebd089fdc",
+    "local": "skills/developer/engineering/spec-to-repo/references/stack-templates.md"
+  },
+  "skills/growth/product/data-quality-checker/SKILL.md": {
+    "first_seen": "2026-12-31",
+    "upstream_sha": "86cae555e3a4c6ca40e287751e85f3c0a6a45d92",
+    "local": "skills/growth/product/data-quality-checker/SKILL.md"
   }
 }

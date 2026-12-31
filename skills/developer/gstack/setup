@@ -1823,8 +1823,8 @@ fi
 # scanning its skills root would discover as a duplicate skill.
 # Also the files the skills read on demand as "$GSTACK_ROOT/<path>" (#1077
 # residue): the preamble's jargon list, question registry and AskUserQuestion
-# docs, the review checklists and specialists, /plan-devex-review's Hall of
-# Fame, /autoplan's DRIVER.md, the test-value bar and VERSION.
+# docs, the review checklists and specialists, /autoplan's
+# DRIVER.md and VERSION.
 # And crew/bin, which /captain runs, and crew/lib, which bin and lib import (the crew/ move, GST-1833), plus the
 # scripts/ modules they import: a root whose bin and lib are copies (Windows)
 # needs them beside it to start (/review and /gstack-ship's review planner imports
@@ -1865,10 +1865,10 @@ _link_runtime_dists() {
   for f in VERSION BROWSER.md scripts/jargon-list.json scripts/question-registry.ts \
     scripts/discover-skills.ts scripts/external-skill-names.ts scripts/lib/ci-history.ts \
     scripts/one-way-doors.ts scripts/psychographic-signals.ts \
-    docs/askuserquestion-split.md docs/askuserquestion-cjk.md docs/test-value-bar.md \
+    docs/askuserquestion-split.md docs/askuserquestion-cjk.md \
     packs/skill-packs.json packs/opt-in-manifest.json \
     review/greptile-triage.md review/TODOS-format.md review/second-look.md \
-    plan-devex-review/dx-hall-of-fame.md autoplan/DRIVER.md; do
+    autoplan/DRIVER.md; do
     [ -f "$1/$f" ] || continue
     if [ "$IS_WINDOWS" -eq 1 ] || [ -L "$2/$f" ] || [ ! -e "$2/$f" ]; then
       case "$f" in */*) mkdir -p "$2/${f%/*}" ;; esac
@@ -2353,7 +2353,7 @@ _render_install() {
     out="$(cd "$SOURCE_GSTACK_DIR" && bun_cmd run gen:skill-docs --host codex --model "$CODEX_GENERATION_MODEL" ${_CODEX_IMPLICIT_MODEL_ARG:+"$_CODEX_IMPLICIT_MODEL_ARG"} --install-root "$named" --out-dir "$tmp" --link-root "$render" ${_DISABLED_CSV:+"--disabled-skills=$_DISABLED_CSV"} ${_PLAN_MODE_ARG:+"$_PLAN_MODE_ARG"} ${_OP_LEARN_ARG:+"$_OP_LEARN_ARG"} 2>&1)" || rc=$?
     want="$(find "$SOURCE_GSTACK_DIR/.agents/skills" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | wc -l)"
     got="$(find "$tmp/.agents/skills" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | wc -l)"
-    [ "$rc" -ne 0 ] || { [ "$got" -gt 0 ] && { [ "$want" -eq 0 ] || [ "$want" -eq "$got" ]; } && grep -qF "\"$named/bin/gstack-skill-start\"" "$tmp/.agents/skills/gstack-review/SKILL.md" 2>/dev/null && grep -qF "GSTACK_ROOT=\"$named\"" "$tmp/.agents/skills/gstack-review/SKILL.md" "$tmp/.agents/skills/gstack-review/sections/preamble.md" 2>/dev/null; } \
+    [ "$rc" -ne 0 ] || { [ "$got" -gt 0 ] && { [ "$want" -eq 0 ] || [ "$want" -eq "$got" ]; } && grep -rqF "\"$named/bin/gstack-skill-start\"" "$tmp/.agents/skills" 2>/dev/null && grep -rqF "GSTACK_ROOT=\"$named\"" "$tmp/.agents/skills" 2>/dev/null; } \
       || { rc=1; out="render incomplete: $got of $want skills, or a runtime root that does not name $named"; }
   fi
   if [ "$rc" -ne 0 ]; then
@@ -7256,7 +7256,7 @@ _macos_spotlight_hint() {
   case "$threshold" in ''|*[!0-9]*) threshold=50000 ;; esac
   case "$per_dir_timeout" in ''|*[!0-9]*|0) per_dir_timeout=1 ;; esac
   case "$budget" in ''|*[!0-9]*|0) budget=3 ;; esac
-  for rel in .capy .gstack .gskills .bun .cache .npm .nvm .rustup .cargo .claude .codex Library/Developer __STATE_ROOT__; do
+  for rel in .capy .gstack .gskills .bun .cache .npm .nvm .rustup .cargo .claude .codex Library/Developer/Xcode/DerivedData Library/Developer/CoreSimulator __STATE_ROOT__; do
     if [ "$rel" = "__STATE_ROOT__" ]; then
       dir="$state_root"
     else

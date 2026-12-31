@@ -92,23 +92,22 @@ explicitly, never as CLEAR. Display a fresh \`clean\` result as CLEAR and
 }
 
 export function generatePlanFileReviewReport(ctx: TemplateContext): string {
-  const beforeLog = ['plan-ceo-review', 'plan-design-review', 'plan-devex-review'].includes(ctx.skillName);
-  const ceo = ctx.skillName === 'plan-ceo-review';
-  const result = `## Plan File Review Report
+  const beforeLog = ctx.skillName === 'plan-design-review';
+  return `## Plan File Review Report
 
-${beforeLog ? (ceo ? 'Produce the complete accepted plan and review output, including this report, under the Step 0 storage policy before announcing completion.' : 'Save the accepted plan changes and full review output, including the report below, before logging or announcing completion.') : `After displaying the Review Readiness Dashboard in conversation output, also update the
+${beforeLog ? 'Save the accepted plan changes and full review output, including the report below, before logging or announcing completion.' : `After displaying the Review Readiness Dashboard in conversation output, also update the
 **plan file** itself so review status is visible to anyone reading the plan.`}
 
 ### Detect the plan file
 
-${beforeLog ? `Use an explicitly requested output/report file first. Otherwise use the reviewed plan named by the user, then the host active plan. ${ceo ? 'Apply the Step 0 storage policy. Without a permitted file, produce the complete reviewed plan and report in chat, labeled not persisted; do not skip report generation.' : 'If no file is in scope, skip this section; ordinary no-file review logging still applies.'}` : `1. Check if there is an active plan file in this conversation (the host provides plan file
+${beforeLog ? `Use an explicitly requested output/report file first. Otherwise use the reviewed plan named by the user, then the host active plan. If no file is in scope, skip this section; ordinary no-file review logging still applies.` : `1. Check if there is an active plan file in this conversation (the host provides plan file
    paths in system messages — look for plan file references in the conversation context).
 2. If not found, skip this section silently — not every review runs in plan mode.`}
 
 ### Generate the report
 
 ${beforeLog ? `Run \`~/.claude/skills/gstack/bin/gstack-review-read\` for prior review entries.
-Use the current ${ceo ? 'Completion Summary' : 'Completion Summary or DX Scorecard'} for this review's status and findings;
+Use the current Completion Summary for this review's status and findings;
 apply the Review Log field rules below and add exactly one to its prior run count.
 Do not pre-log this run to populate the report.
 Use prior entries for other reviews, retaining their status, attribution and freshness.` : `Read the review log output you already have from the Review Readiness Dashboard step above.`}
@@ -117,45 +116,39 @@ Parse each JSONL entry using recorded provenance. Historical source "claude" is 
 
 Each skill logs different fields:
 
-- **plan-ceo-review**: \\\`status\\\`, \\\`unresolved\\\`, \\\`critical_gaps\\\`, \\\`mode\\\`, \\\`scope_proposed\\\`, \\\`scope_accepted\\\`, \\\`scope_deferred\\\`, \\\`commit\\\`
+- **plan-ceo-review**: \`status\`, \`unresolved\`, \`critical_gaps\`, \`mode\`, \`scope_proposed\`, \`scope_accepted\`, \`scope_deferred\`, \`commit\`
   → Findings: "{scope_proposed} proposals, {scope_accepted} accepted, {scope_deferred} deferred"
   → If scope fields are 0 or missing (HOLD/REDUCTION mode): "mode: {mode}, {critical_gaps} critical gaps"
-- **plan-eng-review**: \\\`status\\\`, \\\`unresolved\\\`, \\\`critical_gaps\\\`, \\\`issues_found\\\`, \\\`mode\\\`, \\\`commit\\\`
+- **plan-eng-review**: \`status\`, \`unresolved\`, \`critical_gaps\`, \`issues_found\`, \`mode\`, \`commit\`
   → Findings: "{issues_found} issues, {critical_gaps} critical gaps"
-- **plan-design-review**: \\\`status\\\`, \\\`initial_score\\\`, \\\`overall_score\\\`, \\\`unresolved\\\`, \\\`decisions_made\\\`, \\\`commit\\\`
+- **plan-design-review**: \`status\`, \`initial_score\`, \`overall_score\`, \`unresolved\`, \`decisions_made\`, \`commit\`
   → Findings: "score: {initial_score}/10 → {overall_score}/10, {decisions_made} decisions"
-- **plan-devex-review**: \\\`status\\\`, \\\`initial_score\\\`, \\\`overall_score\\\`, \\\`product_type\\\`, \\\`tthw_current\\\`, \\\`tthw_target\\\`, \\\`mode\\\`, \\\`persona\\\`, \\\`competitive_tier\\\`, \\\`unresolved\\\`, \\\`commit\\\`
-  → Findings: "score: {initial_score}/10 → {overall_score}/10, TTHW: {tthw_current} → {tthw_target}"
-- **devex-review**: \\\`status\\\`, \\\`overall_score\\\`, \\\`product_type\\\`, \\\`tthw_measured\\\`, \\\`dimensions_tested\\\`, \\\`dimensions_inferred\\\`, \\\`boomerang\\\`, \\\`commit\\\`
-  → Findings: "score: {overall_score}/10, TTHW: {tthw_measured}, {dimensions_tested} tested/{dimensions_inferred} inferred"
-- **codex-review**: \\\`status\\\`, \\\`gate\\\`, \\\`findings\\\`, \\\`findings_fixed\\\`
+- **plan-devex-review**: \`status\`, \`unresolved\`, \`issues_found\`, \`commit\`
+  → Findings: "{issues_found} issues"
+  → Older rows carry \`initial_score\`, \`overall_score\`, \`tthw_current\`, \`tthw_target\` instead: "score: {initial_score}/10 → {overall_score}/10, TTHW: {tthw_current} → {tthw_target}"
+- **devex-review**: \`status\`, \`issues_found\`, \`commit\`
+  → Findings: "{issues_found} issues"
+  → Older rows carry \`overall_score\`, \`tthw_measured\` instead: "score: {overall_score}/10, TTHW: {tthw_measured}"
+- **codex-review**: \`status\`, \`gate\`, \`findings\`, \`findings_fixed\`
   → Findings: "{findings} findings, {findings_fixed}/{findings} fixed"
 
-${ceo ? `For **Outside Review**, use this run's completed reviewer output and finding
-dispositions: "N findings; R resolved; U unresolved". With no findings, write
-"0 findings — completed review". Label native fallback findings as native and
-keep external coverage unavailable. For disabled or unavailable attempts, write
-the actual reason and "no completed external review"; never imply zero findings.
-If prior history lacks counts, say "finding count not recorded". Preserve each
-attempt's provider and outcome in OUTSIDE COVERAGE.
-
-` : ''}${beforeLog ? (ceo ? 'The current row describes this actual review. Mark an unlogged current run as not persisted; do not present it as a saved dashboard entry.' : 'The current row and its later log must describe the same saved review.') : `All fields needed for the Findings column are now present in the JSONL entries.
+${beforeLog ? 'The current row and its later log must describe the same saved review.' : `All fields needed for the Findings column are now present in the JSONL entries.
 For the review you just completed, you may use richer details from your own Completion
 Summary. For prior reviews, use the JSONL fields directly — they contain all required data.`}
 
-${ceo ? 'Display `clean` as CLEAR and `issues_open` as ISSUES OPEN, retaining freshness and not-persisted labels. Other statuses keep their recorded meaning.\n\n' : ''}Produce this markdown table:
+Produce this markdown table:
 
-\\\`\\\`\\\`markdown
+\`\`\`markdown
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
-| CEO Review | \\\`/plan-ceo-review\\\` | Scope & strategy | {runs} | {status} | {findings} |
+| CEO Review | \`/plan-ceo-review\` | Scope & strategy | {runs} | {status} | {findings} |
 | Outside Review | {recorded provider and trigger} | Independent 2nd opinion | {runs} | {outside_status} | {findings} |
-| Eng Review | \\\`/plan-eng-review\\\` | Architecture & tests (required) | {runs} | {status} | {findings} |
-| Design Review | \\\`/plan-design-review\\\` | UI/UX gaps | {runs} | {status} | {findings} |
-| DX Review | \\\`/plan-devex-review\\\` | Developer experience gaps | {runs} | {status} | {findings} |
-\\\`\\\`\\\`
+| Eng Review | \`/plan-eng-review\` | Architecture & tests (required) | {runs} | {status} | {findings} |
+| Design Review | \`/plan-design-review\` | UI/UX gaps | {runs} | {status} | {findings} |
+| DX Review | \`/plan-devex-review\` | Developer experience gaps | {runs} | {status} | {findings} |
+\`\`\`
 
 Below the table, add these lines. **OUTSIDE COVERAGE** and **CROSS-MODEL** are conditional:
 include them when the phase ran, was disabled/skipped/unavailable, or has findings;
@@ -166,30 +159,19 @@ omit them only when no such phase applies. **VERDICT** is always present:
 - **VERDICT:** list reviews that are CLEAR (e.g., "CEO + ENG CLEARED — ready to implement").
   If Eng Review is not CLEAR and not skipped globally, append "eng review required".
 
-${ceo ? `**Unresolved-decisions status (MANDATORY):** This is the report's final content,
-after VERDICT. Count this review's open items from its ledger. For prior reviews,
-sum \`unresolved\` over the latest row per skill, excluding the current skill so it
-is not counted twice.
-
-- If both counts are zero, end with the exact unbolded line \`NO UNRESOLVED DECISIONS\`.
-- Otherwise use the bold label \`**UNRESOLVED DECISIONS:**\` (not a new heading),
-  then one bullet per current open item. When the prior count N is positive, add
-  a final bullet \`- + N unresolved from prior reviews\`, even if there are no
-  current items. The last bullet is the final non-whitespace line; append no
-  separate count line or trailing prose. Never omit this status.
-` : `**Unresolved-decisions status (MANDATORY — never omitted; the report's final non-whitespace
-line).** After VERDICT, end the report (content under the \\\`## GSTACK REVIEW REPORT\\\`
-heading — a bold label, never a new \\\`## \\\` heading; exempt from the "omit when empty"
-rule) with exactly one: the exact unbolded line \\\`NO UNRESOLVED DECISIONS\\\` (a bolded one
-does NOT count), OR a \\\`**UNRESOLVED DECISIONS:**\\\` header + one bullet per open item
-(last bullet = final line; add \\\`+ N unresolved from prior reviews\\\` only when N > 0).
+**Unresolved-decisions status (MANDATORY — never omitted; the report's final non-whitespace
+line).** After VERDICT, end the report (content under the \`## GSTACK REVIEW REPORT\`
+heading — a bold label, never a new \`## \` heading; exempt from the "omit when empty"
+rule) with exactly one: the exact unbolded line \`NO UNRESOLVED DECISIONS\` (a bolded one
+does NOT count), OR a \`**UNRESOLVED DECISIONS:**\` header + one bullet per open item
+(last bullet = final line; add \`+ N unresolved from prior reviews\` only when N > 0).
 This avoids double-counting: list THIS review's open items from context; for prior reviews
-sum \\\`unresolved\\\` over the latest row per skill after you
-DROP the current skill's row; emit the sentinel only when both are zero.`}
+sum \`unresolved\` over the latest row per skill after you
+DROP the current skill's row; emit the sentinel only when both are zero.
 
 ### Write to the plan file
 
-${beforeLog ? (ceo ? "If no destination is selected or writing is forbidden, assemble the same complete plan, review output and terminal report in chat, labeled not persisted. Do not run the file-writing steps below or claim their Read-back gate passed. Follow Stage 3's blocked chat return; no completed-review log or handoff. Otherwise save only accepted changes, keeping unresolved choices pending:" : '**PLAN MODE EXCEPTION — ALWAYS RUN:** Save the complete reviewed plan/report with only accepted changes applied; keep unresolved choices pending.') : `**PLAN MODE EXCEPTION — ALWAYS RUN:** This writes to the plan file, which is the one
+${beforeLog ? '**PLAN MODE EXCEPTION — ALWAYS RUN:** Save the complete reviewed plan/report with only accepted changes applied; keep unresolved choices pending.' : `**PLAN MODE EXCEPTION — ALWAYS RUN:** This writes to the plan file, which is the one
 file you are allowed to edit in plan mode. The plan file review report is part of the
 plan's living status.`}
 
@@ -199,29 +181,24 @@ Use a single delete-then-append flow:
 ${beforeLog ? `1. Read the existing plan/report, if present. Preserve its content and apply only
    accepted changes; include the full review output. Locate any existing
    \`## GSTACK REVIEW REPORT\` section.` : `1. Read the plan file (Read tool) to see its full current content. Search the read
-   output for a \\\`## GSTACK REVIEW REPORT\\\` heading anywhere in the file.`}
+   output for a \`## GSTACK REVIEW REPORT\` heading anywhere in the file.`}
 2. If found, use the Edit tool to DELETE the entire existing section. Match from
-   \\\`## GSTACK REVIEW REPORT\\\` through either the next \\\`## \\\` heading or end of
+   \`## GSTACK REVIEW REPORT\` through either the next \`## \` heading or end of
    file, whichever comes first. Replace with the empty string. This applies
    regardless of where the section currently lives — mid-file deletion is
-   intentional, not a special case. ${ceo ? 'If the Edit fails, report the error and stop before Review Log or decision logging.' : `If the Edit fails (e.g., concurrent edit\n   changed the content), re-read the plan file and retry once.`}
-${ceo ? `3. Save the complete updated plan and review body with the new
-   \`## GSTACK REVIEW REPORT\` at EOF:
-   - If the destination file exists, Read it now, whether or not step 2 deleted
-     a report. Use Edit with the suffix from this Read, or Write the complete file.
-   - If the destination file does not exist, use Write to create the complete file.
-   In both cases, keep the report last and continue to the Read-back gate.` : `3. If a report was deleted, Read the updated file. Append the new
-   \\\`## GSTACK REVIEW REPORT\\\` at EOF. Use Edit to match the suffix
+   intentional, not a special case. If the Edit fails (e.g., concurrent edit
+   changed the content), re-read the plan file and retry once.
+3. If a report was deleted, Read the updated file. Append the new
+   \`## GSTACK REVIEW REPORT\` at EOF. Use Edit to match the suffix
    confirmed by the latest Read, or Write the full file with the report last.${beforeLog ? ' Append whether or not a prior report existed.' : ''}
-   "Unresolved Decisions" is not an EOF anchor when other sections follow it.`}
+   "Unresolved Decisions" is not an EOF anchor when other sections follow it.
 ${beforeLog ? `4. **Read-back gate:** Read the saved file. Verify the accepted changes, full review
    output, current review row, verdict and final unresolved-decisions status, with
    \`## GSTACK REVIEW REPORT\` as the last section. If writing or verification fails,
-   report the error and stop before Review Log or decision logging.` : `4. Verify with the Read tool that \\\`## GSTACK REVIEW REPORT\\\` is the last
-   \\\`## \\\` heading in the file before continuing. If it isn't, repeat steps
+   report the error and stop before Review Log or decision logging.` : `4. Verify with the Read tool that \`## GSTACK REVIEW REPORT\` is the last
+   \`## \` heading in the file before continuing. If it isn't, repeat steps
    2-3 once.`}
 
-${ceo ? 'Do NOT replace the section in place; delete it and append the new report at EOF.' : `Do NOT replace the section in place; delete it and append the new report at EOF,
-so the review report is always the plan's last section.`}`;
-  return ceo ? result.replaceAll('\\`', '`') : result;
+Do NOT replace the section in place; delete it and append the new report at EOF,
+so the review report is always the plan's last section.`;
 }
