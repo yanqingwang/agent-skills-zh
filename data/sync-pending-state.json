@@ -558,5 +558,15 @@
     "first_seen": "2026-12-31",
     "upstream_sha": "86cae555e3a4c6ca40e287751e85f3c0a6a45d92",
     "local": "skills/growth/product/data-quality-checker/SKILL.md"
+  },
+  "skills/developer/gstack/office-hours/SKILL.md": {
+    "first_seen": "2027-01-01",
+    "upstream_sha": "c1e315e7c4da62f5fb0f632f3e3f9a33e1787ce4",
+    "local": "skills/developer/gstack/office-hours/SKILL.md"
+  },
+  "skills/developer/gstack/spec/sections/gate-and-file.md": {
+    "first_seen": "2027-01-01",
+    "upstream_sha": "5f290972accd474b0d85990612daf1675c0a093d",
+    "local": "skills/developer/gstack/spec/sections/gate-and-file.md"
   }
 }

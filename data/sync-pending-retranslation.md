@@ -1,4 +1,4 @@
-# 待重译清单（2026-12-31 更新；条目在译文声明块同步日期更新前持续存续）
+# 待重译清单（2027-01-01 更新；条目在译文声明块同步日期更新前持续存续）
 
 - `skills/developer/gstack/devex-review/SKILL.md`（首次发现 2026-12-27）
 - `skills/developer/gstack/plan-devex-review/SKILL.md`（首次发现 2026-12-27）
@@ -112,3 +112,5 @@
 - `skills/developer/engineering/spec-to-repo/references/spec-parsing-guide.md`（首次发现 2026-12-31）
 - `skills/developer/engineering/spec-to-repo/references/stack-templates.md`（首次发现 2026-12-31）
 - `skills/growth/product/data-quality-checker/SKILL.md`（首次发现 2026-12-31）
+- `skills/developer/gstack/office-hours/SKILL.md`（首次发现 2027-01-01）
+- `skills/developer/gstack/spec/sections/gate-and-file.md`（首次发现 2027-01-01）
