@@ -568,5 +568,50 @@
     "first_seen": "2027-01-01",
     "upstream_sha": "5f290972accd474b0d85990612daf1675c0a093d",
     "local": "skills/developer/gstack/spec/sections/gate-and-file.md"
+  },
+  "skills/designer/design/emil-design-eng/SKILL.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "2fc84abd221a8a1f194da2d63bbadd07bf503c98",
+    "local": "skills/designer/design/emil-design-eng/SKILL.md"
+  },
+  "skills/designer/design/choreograph/SKILL.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "3eaf334f3f2e974c4ee7213d844547b9e563c97b",
+    "local": "skills/designer/design/choreograph/SKILL.md"
+  },
+  "skills/designer/design/improve-animations/SKILL.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "c8924caf600a8f54d0d9e5cc75fb9460dd3f9f54",
+    "local": "skills/designer/design/improve-animations/SKILL.md"
+  },
+  "skills/designer/design/mobile-native/SKILL.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "13bc82e77ac200dc9eb4f7631df8f7049fb78120",
+    "local": "skills/designer/design/mobile-native/SKILL.md"
+  },
+  "skills/designer/design/write-swift/SKILL.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "f8e3d9fc93a37ac662a7c08dc93c742ea168c5e7",
+    "local": "skills/designer/design/write-swift/SKILL.md"
+  },
+  "skills/designer/design/choreograph/RECIPES.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "d9c7a2ceea24c7942a0a0d8fd934d35d457058aa",
+    "local": "skills/designer/design/choreograph/RECIPES.md"
+  },
+  "skills/designer/design/improve-animations/AUDIT.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "7270d661e5dab5e2d7eb01d3fd30f5c5013d9521",
+    "local": "skills/designer/design/improve-animations/AUDIT.md"
+  },
+  "skills/designer/design/improve-animations/PLAN-TEMPLATE.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "b8b648ff1dbf0a7b98570b5fc0feaba8e4b88db4",
+    "local": "skills/designer/design/improve-animations/PLAN-TEMPLATE.md"
+  },
+  "skills/designer/design/prototype/PICKER.md": {
+    "first_seen": "2027-01-02",
+    "upstream_sha": "9d450862ad5324d42a8e7f9897e13baaf0661848",
+    "local": "skills/designer/design/prototype/PICKER.md"
   }
 }

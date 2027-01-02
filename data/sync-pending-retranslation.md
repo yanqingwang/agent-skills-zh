@@ -1,4 +1,4 @@
-# 待重译清单（2027-01-01 更新；条目在译文声明块同步日期更新前持续存续）
+# 待重译清单（2027-01-02 更新；条目在译文声明块同步日期更新前持续存续）
 
 - `skills/developer/gstack/devex-review/SKILL.md`（首次发现 2026-12-27）
 - `skills/developer/gstack/plan-devex-review/SKILL.md`（首次发现 2026-12-27）
@@ -114,3 +114,12 @@
 - `skills/growth/product/data-quality-checker/SKILL.md`（首次发现 2026-12-31）
 - `skills/developer/gstack/office-hours/SKILL.md`（首次发现 2027-01-01）
 - `skills/developer/gstack/spec/sections/gate-and-file.md`（首次发现 2027-01-01）
+- `skills/designer/design/emil-design-eng/SKILL.md`（首次发现 2027-01-02）
+- `skills/designer/design/choreograph/SKILL.md`（首次发现 2027-01-02）
+- `skills/designer/design/improve-animations/SKILL.md`（首次发现 2027-01-02）
+- `skills/designer/design/mobile-native/SKILL.md`（首次发现 2027-01-02）
+- `skills/designer/design/write-swift/SKILL.md`（首次发现 2027-01-02）
+- `skills/designer/design/choreograph/RECIPES.md`（首次发现 2027-01-02）
+- `skills/designer/design/improve-animations/AUDIT.md`（首次发现 2027-01-02）
+- `skills/designer/design/improve-animations/PLAN-TEMPLATE.md`（首次发现 2027-01-02）
+- `skills/designer/design/prototype/PICKER.md`（首次发现 2027-01-02）
